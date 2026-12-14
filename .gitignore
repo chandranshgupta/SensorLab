@@ -80,3 +80,27 @@ release/
 # Vendored three.js ka build folder source hai, build output nahi: iske bina dashboard khali rehta hai
 !client/vendor/three/build/
 !client/vendor/three/build/**
+
+# Preset tooling and working notes: local only, public repo me nahi jaate
+/.agent/
+/.agents/
+/.claude/
+/.unslop-anything/
+/.githooks/
+/AGENTS.md
+/CLAUDE.md
+/GEMINI.md
+/DECISION.md
+/FLOW.md
+/PROJECT_BRAIN.md
+/TRIAGE.md
+/PLAN_DETAILED.md
+/RESOURCES.md
+/GLOSSARY.md
+/CODING_STANDARDS.md
+/ACTION_LOG.md
+
+# Licence check nahi hua: local app me chalte hain, publish nahi hote
+/client/assets/life/cat_custom.glb
+/client/assets/life/messy_parts.glb
+/client/assets/life/sfx/
