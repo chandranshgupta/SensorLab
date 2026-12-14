@@ -1,0 +1,449 @@
+/* Hallmark · checked: 2026-12-12 · genre: modern-minimal (inferred, app screen)
+ * floor: 0 FAIL · tokens in tokens.css · built: the project · redesign: polish · shape: app screen
+ * waive 28b: the webcam preview is a live camera stream, it has no poster frame
+ * answered F7: panels, inset rows and cards share one recipe on purpose; density and one radius per level are the app-screen rule */
+
+/* SensorLab dashboard layout. Colours/fonts tokens.css se aate hain; yahan sirf layout aur components hain. */
+
+body { overflow: hidden; width: 100%; height: 100vh; height: 100dvh; user-select: none; }
+
+/* View controls dashboard par: right panel (360px) ke baayen, sim dock ke upar */
+:root { --vc-right: calc(360px + var(--s3) * 2); --vc-bottom: 64px; }
+
+#canvas-container { position: absolute; inset: 0; z-index: 1; cursor: grab; }
+#canvas-container:active { cursor: grabbing; }
+
+/* HUD: 3D scene ke upar teen column; beech ka khaali hissa (stage) scene ko deta hai. Side panels hide ho sakte hain. */
+.hud-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: 320px 1fr 360px;
+  grid-template-rows: auto 1fr;
+  gap: var(--s3);
+  padding: var(--s3);
+  pointer-events: none;
+}
+body.hide-left .hud-overlay { grid-template-columns: 1fr 360px; }
+body.hide-right .hud-overlay { grid-template-columns: 320px 1fr; }
+body.hide-left.hide-right .hud-overlay { grid-template-columns: 1fr; }
+body.hide-left #panelSources, body.hide-right #panelInspector { display: none; }
+body.hide-right { --vc-right: var(--s3); }
+.hud-header, .panel, .hud-footer, .sim-dock, .session-actions {
+  color: var(--text);
+  pointer-events: auto;
+}
+.hud-header, .panel, .hud-footer, .sim-dock {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+}
+
+.hud-header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  padding: var(--s2) var(--s4);
+}
+.session-actions { display: flex; align-items: center; gap: var(--s4); flex-wrap: wrap; margin-left: auto; }
+.status-pill { flex: none; }
+
+.brand { display: flex; align-items: baseline; gap: var(--s3); min-width: 0; }
+.brand h1, .panel-title, .modal-head h2 { text-wrap: balance; }
+.brand h1 { font-size: var(--fs-xl); letter-spacing: 0.005em; color: var(--text); }
+.brand .sub { color: var(--text-dim); font-size: var(--fs-sm); white-space: nowrap; }
+@media (max-width: 1399px) { .brand .sub { display: none; } }
+
+.recorder-toolbar, .header-actions { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+.rec-state { font-size: var(--fs-sm); color: var(--text-dim); min-width: 7ch; }
+
+/* Wide screens: header ek hi row mein */
+.rec-state { white-space: nowrap; }
+@media (min-width: 1181px) {
+  .session-actions, .recorder-toolbar, .header-actions { flex-wrap: nowrap; }
+}
+
+/* Theme picker */
+.theme-pick .field { min-height: 36px; padding: 0 var(--s2); }
+
+/* Scene stage: camera view switcher 3D ke upar, beech mein */
+.stage { display: flex; justify-content: center; align-items: flex-start; pointer-events: none; min-width: 0; }
+.view-switch { display: inline-flex; gap: 2px; padding: 2px; max-width: 100%; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); pointer-events: auto; scrollbar-width: none; }
+.view-switch::-webkit-scrollbar { display: none; }
+.seg { flex: none; min-height: 32px; padding: 0 var(--s3); background: none; color: var(--text-dim); border: 0; border-radius: var(--r-control); font: inherit; font-size: var(--fs-sm); cursor: pointer; transition: background-color var(--dur-micro), color var(--dur-micro); }
+.seg:hover { color: var(--text); background: var(--surface-2); }
+.seg:active { background: var(--line); }
+.seg[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.seg:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.head-tools { display: inline-flex; align-items: center; gap: var(--s2); }
+.icon-btn { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; background: var(--surface-2); color: var(--text-dim); border: 1px solid var(--line); border-radius: var(--r-control); cursor: pointer; transition: background-color var(--dur-micro), color var(--dur-micro); }
+.icon-btn:hover { color: var(--text); background: var(--line); }
+.icon-btn:active { background: var(--line-strong); }
+.icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Hidden panel ko wapas kholne ke buttons (sirf PC par) */
+.reopen { position: fixed; top: 76px; z-index: 25; display: none; }
+body.hide-left .reopen-left { display: inline-grid; left: var(--s3); }
+body.hide-right .reopen-right { display: inline-grid; right: var(--s3); }
+
+/* Phone tab bar: default hidden (PC), narrow screens par dikhta hai */
+.tabbar { display: none; }
+
+.status-pill { display: inline-flex; align-items: center; gap: var(--s2); font-size: var(--fs-sm); color: var(--text); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--bad); flex: none; }
+.dot.live { background: var(--ok); }
+.dot.recording { background: var(--bad); animation: pulseDot 1s infinite; }
+@keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .dot.recording { animation: none; } }
+
+.panel { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s4); overflow-y: auto; }
+.panel-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s2);
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  color: var(--text);
+}
+.panel-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); }
+.panel-title:not(.sub) { font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 600; }
+.panel-title.sub { color: var(--text-dim); font-weight: 600; margin-top: var(--s2); }
+.section { display: flex; flex-direction: column; gap: var(--s2); }
+
+/* Sensor source rows: ek table-jaisi list, selection accent outline se */
+.source-list { display: flex; flex-direction: column; gap: var(--s2); }
+.sensor-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 52px;
+  padding: var(--s2) var(--s3);
+  background: var(--surface-inset);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  cursor: pointer;
+  transition: border-color var(--dur-micro), background-color var(--dur-micro);
+}
+.sensor-item:hover { border-color: var(--line-strong); background: var(--surface-2); }
+.sensor-item:active { background: var(--line); }
+.sensor-item.selected { border-color: var(--accent); background: var(--accent-soft); }
+.sensor-main { min-width: 0; }
+.sensor-name { font-size: var(--fs-md); font-weight: 600; }
+.sensor-sub { font-size: var(--fs-xs); color: var(--text-dim); overflow-wrap: anywhere; }
+.sensor-actions { display: flex; align-items: center; gap: var(--s2); flex: none; }
+
+.interactive-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  min-height: var(--hit);
+  padding: 0 var(--s3);
+  background: var(--surface-inset);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+}
+.toggle-row input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+
+/* Inspector */
+.metrics { display: flex; flex-direction: column; gap: var(--s1); }
+.metric-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s1) var(--s2);
+  font-size: var(--fs-sm);
+  border-bottom: 1px solid var(--line);
+}
+.metric-row > :first-child { color: var(--text-dim); }
+.metric-row > :last-child { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.inset { background: var(--surface-inset); border: 1px solid var(--line); border-radius: var(--r-control); padding: var(--s2) var(--s3); }
+.inset-head { display: flex; justify-content: space-between; font-size: var(--fs-xs); color: var(--text-dim); margin-bottom: var(--s1); }
+.val-bar-container { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; margin-top: var(--s1); }
+.val-bar { height: 100%; width: 50%; background: var(--accent); }
+.val-bar.b2 { background: var(--ok); }
+.val-bar.b3 { background: var(--warn); }
+
+.hw-matrix { display: flex; flex-direction: column; gap: var(--s2); }
+.hw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+.hw-card { color: var(--text); background: var(--surface-inset); border: 1px solid var(--line); border-radius: var(--r-control); padding: var(--s2) var(--s3); }
+.hw-card.wide { grid-column: span 2; }
+.hw-title { color: var(--text-dim); font-size: var(--fs-xs); }
+.hw-val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--fs-sm); font-weight: 600; overflow-wrap: anywhere; }
+.hw-card .row { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); }
+.cpu-cluster { display: grid; grid-template-columns: repeat(12, 1fr); gap: var(--s1); margin-top: var(--s2); height: 32px; align-items: flex-end; background: var(--bg); padding: var(--s1); border-radius: var(--r-control); border: 1px solid var(--line); }
+.hw-split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+
+#sparklineCanvas { width: 100%; height: 60px; background: var(--surface-inset); border-radius: var(--r-control); border: 1px solid var(--line); }
+
+.telemetry-feed {
+  max-height: 120px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--surface-inset);
+  padding: var(--s2);
+  border-radius: var(--r-control);
+  border: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+}
+.feed-line { display: flex; justify-content: space-between; gap: var(--s2); color: var(--text-dim); padding-bottom: 2px; border-bottom: 1px solid var(--line); }
+
+.hud-footer { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: var(--s4); padding: var(--s2) var(--s4); font-size: var(--fs-sm); color: var(--text-dim); }
+.hud-footer a { color: var(--accent); }
+
+/* Webcam PiP */
+.webcam-pip { position: absolute; bottom: 64px; left: var(--s4); width: 150px; height: 112px; background: var(--overlay); border: 1px solid var(--accent); border-radius: var(--r-panel); overflow: hidden; z-index: 50; pointer-events: auto; display: none; }
+.webcam-pip video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.webcam-overlay { position: absolute; top: var(--s1); left: var(--s1); font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--ok); background: var(--overlay); padding: 1px var(--s1); border-radius: 3px; }
+.webcam-crosshair { position: absolute; top: 50%; left: 50%; width: 24px; height: 24px; border: 1px dashed var(--accent); transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; }
+
+/* Host sensor catalogue (dialog) */
+.modal { display: none; position: fixed; inset: 0; z-index: 9999; background: var(--overlay); justify-content: center; align-items: center; padding: var(--s4); }
+.modal-card { display: flex; flex-direction: column; width: 100%; max-width: 960px; max-height: 86vh; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-panel); overflow: hidden; color: var(--text); }
+.modal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s4); padding: var(--s4); border-bottom: 1px solid var(--line); }
+.modal-head h2 { font-size: var(--fs-lg); font-weight: 650; display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+.modal-head p { color: var(--text-dim); font-size: var(--fs-sm); margin-top: var(--s1); }
+.modal-tools { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line); background: var(--surface-inset); }
+.modal-tools .search-row { display: flex; gap: var(--s2); align-items: center; }
+.modal-tools .field { flex: 1; min-width: 0; }
+.match-count { color: var(--text-dim); font-size: var(--fs-sm); }
+.pills { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.cat-pill { min-height: 28px; padding: 0 var(--s3); background: var(--surface-2); color: var(--text-dim); border: 1px solid var(--line); border-radius: var(--r-control); font: inherit; font-size: var(--fs-xs); cursor: pointer; transition: background-color var(--dur-micro), color var(--dur-micro); }
+.cat-pill:hover { color: var(--text); border-color: var(--line-strong); }
+.cat-pill:active { background: var(--line); }
+.cat-pill.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.live-query { display: none; justify-content: space-between; align-items: center; gap: var(--s3); padding: var(--s2) var(--s4); background: var(--accent-soft); border-bottom: 1px solid var(--accent); font-family: var(--font-mono); font-size: var(--fs-sm); }
+.live-query .result { color: var(--ok); font-weight: 650; }
+.catalog-list { flex: 1; overflow-y: auto; padding: var(--s3) var(--s4); display: flex; flex-direction: column; gap: var(--s2); }
+.empty-note { color: var(--text-dim); font-size: var(--fs-sm); }
+
+/* Simulation dock (sim-panel.js) */
+.sim-dock { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); font-size: var(--fs-sm); }
+.sim-dock select { min-height: 32px; background: var(--surface-inset); color: var(--text); border: 1px solid var(--line-strong); border-radius: var(--r-control); padding: 0 var(--s2); font: inherit; }
+.sim-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s1); min-height: 32px; padding: 0 var(--s3); background: var(--surface-2); color: var(--text); border: 1px solid var(--line-strong); border-radius: var(--r-control); font: inherit; font-size: var(--fs-sm); cursor: pointer; transition: background-color var(--dur-micro), border-color var(--dur-micro); }
+.sim-btn:hover { background: var(--line); }
+.sim-btn:active { background: var(--line-strong); }
+.sim-play { min-width: 88px; font-weight: 650; background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.sim-play:hover { background: var(--accent); filter: brightness(1.07); }
+.sim-play:active { filter: brightness(0.94); }
+.sim-play.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); filter: none; }
+.sim-speed { display: flex; align-items: center; gap: var(--s1); }
+.sim-speed span { min-width: 4ch; text-align: center; font-variant-numeric: tabular-nums; }
+.sim-readout { color: var(--text-dim); min-width: 8ch; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* Phone / narrow screens (<= 900px): 3D scene poori screen, panels bottom sheet, neeche tab bar.
+   Tab body[data-tab] se tay hota hai (layout.js). */
+@media (max-width: 900px) {
+  :root {
+    --tab-h: 60px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --sheet-bottom: calc(var(--tab-h) + var(--safe-bottom) + var(--s2));
+    --vc-right: var(--s2);
+    --vc-bottom: auto;
+  }
+  .hud-overlay { display: block; padding: 0; }
+  .hud-header { position: absolute; top: calc(var(--safe-top) + var(--s2)); left: var(--s2); right: var(--s2); padding: var(--s2) var(--s3); gap: var(--s2); }
+  .brand .sub { display: none; }
+  .stage { position: absolute; top: calc(var(--safe-top) + 64px); left: 0; right: 0; padding: 0 var(--s2); justify-content: flex-start; overflow-x: auto; }
+  .hud-footer, .reopen, .panel-collapse { display: none !important; }
+
+  /* Sheet: active tab ka panel */
+  .panel, .session-actions, .sim-dock {
+    display: none;
+    position: absolute;
+    left: var(--s2);
+    right: var(--s2);
+    bottom: var(--sheet-bottom);
+    max-height: min(52dvh, 520px);
+    overflow-y: auto;
+    transform: none;
+    width: auto;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-panel);
+  }
+  body[data-tab="sources"] #panelSources,
+  body[data-tab="inspector"] #panelInspector { display: flex; }
+  body[data-tab="session"] .session-actions { position: fixed; z-index: 20; display: flex; flex-direction: column; align-items: stretch; gap: var(--s3); padding: var(--s4); margin: 0; }
+  body[data-tab="session"] .session-actions .recorder-toolbar, body[data-tab="session"] .session-actions .header-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+  body[data-tab="session"] .session-actions .rec-state { grid-column: 1 / -1; }
+  body[data-tab="simulate"] .sim-dock { display: flex; flex-wrap: wrap; justify-content: center; padding: var(--s3); }
+
+  .tabbar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 35;
+    height: calc(var(--tab-h) + var(--safe-bottom));
+    padding-bottom: var(--safe-bottom);
+    background: var(--surface);
+    border-top: 1px solid var(--line-strong);
+  }
+  .tabbar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: none; border: 0; color: var(--text-dim); font: inherit; font-size: var(--fs-xs); cursor: pointer; min-width: 0; }
+  .tabbar button .icon { width: 22px; height: 22px; }
+  .tabbar button[aria-selected="true"] { color: var(--accent); background: var(--accent-soft); }
+  .tabbar button:active { background: var(--line); }
+  .tabbar button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+
+  /* View controls: scene ke daayen, view switcher ke neeche (vertical) */
+  .view-controls { top: calc(var(--safe-top) + 112px); bottom: auto; right: var(--s2); flex-direction: column; }
+  .controls-help { top: calc(var(--safe-top) + 64px); bottom: var(--sheet-bottom); max-height: none; }
+  .webcam-pip { bottom: var(--sheet-bottom); left: var(--s2); }
+  .modal { padding: var(--s2); align-items: flex-end; }
+  .modal-card { max-height: 88dvh; }
+}
+
+/* Focus: sab interactive components ke liye ek jaisa instant ring */
+.sensor-item:focus-visible, .cat-pill:focus-visible, .sim-btn:focus-visible, .toggle-row:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.cat-pill:disabled, .sim-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.phone-hint { font-size: 0.75rem; color: var(--muted, #c3b0c1); overflow-wrap: anywhere; line-height: 1.4; }
+
+/* Board part hover tooltip aur click card (part-highlight.js) */
+.part-tip { position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none; padding: 4px 10px; border-radius: 8px; font-size: var(--fs-sm); color: var(--text); background: var(--surface); border: 1px solid var(--line, #3b2c44); box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.part-card { position: fixed; left: 50%; top: 150px; transform: translateX(-50%); z-index: 25; display: grid; gap: 2px; max-width: min(420px, calc(100vw - 32px)); padding: 10px 40px 10px 14px; border-radius: 12px; font-size: var(--fs-sm); color: var(--text); background: var(--surface); border: 1px solid var(--accent, #5eead4); box-shadow: 0 10px 28px rgba(0,0,0,.4); }
+.part-card strong { color: var(--accent); }
+.part-card .icon-btn { position: absolute; right: 6px; top: 6px; width: 28px; height: 28px; }
+.part-tip[hidden], .part-card[hidden] { display: none; }
+
+
+.kitty-bar { position: fixed; left: var(--s3); bottom: var(--s3); z-index: 22; display: flex; align-items: center; gap: var(--s2); }
+.kitty-btn { min-height: var(--hit, 36px); padding: 6px 14px; border-radius: 10px; font: inherit; font-size: var(--fs-sm); color: var(--text); background: var(--surface); border: 1px solid var(--line); cursor: pointer; }
+.kitty-btn:hover, .kitty-btn:focus-visible { border-color: var(--accent); }
+.kitty-note { font-size: var(--fs-sm); color: var(--text); text-shadow: 0 1px 4px #000; }
+.heart { position: fixed; z-index: 26; color: #ff6f8e; font-size: 22px; pointer-events: none; opacity: 0; animation: heart-up 2s ease-out forwards; }
+@keyframes heart-up { 0% { opacity: 0; transform: translateY(0) scale(0.6); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-90px) scale(1.2); } }
+@media (max-width: 900px) { .kitty-bar { bottom: auto; top: 112px; } }
+
+/* CRT oscilloscope panel (scope-ui.js) */
+.crt { position: fixed; inset: 0; z-index: 40; display: none; place-items: center; background: rgba(4,3,8,.62); }
+.crt.open { display: grid; }
+.crt-bezel { width: min(820px, calc(100vw - 24px)); padding: 18px; border-radius: 26px; background: linear-gradient(160deg, #d8d2c2, #a9a290); box-shadow: 0 30px 80px rgba(0,0,0,.7), inset 0 2px 0 rgba(255,255,255,.6); }
+.crt-screen { position: relative; border-radius: 30px / 26px; overflow: hidden; background: #03100a; box-shadow: inset 0 0 0 8px #23251f, inset 0 0 40px 14px #000; }
+.crt-screen canvas { display: block; width: 100%; height: auto; }
+.crt-glass { position: absolute; inset: 0; pointer-events: none; border-radius: inherit; background: repeating-linear-gradient(to bottom, rgba(0,0,0,.28) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0,0,0,.65) 100%), linear-gradient(155deg, rgba(255,255,255,.12), transparent 38%); animation: crt-flicker 4s steps(40) infinite; }
+@keyframes crt-flicker { 0%, 96%, 100% { opacity: 1; } 97% { opacity: .9; } }
+.crt-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; padding-top: 14px; color: #23251f; }
+.scope-field { display: grid; gap: 2px; font-size: .72rem; font-weight: 700; }
+.scope-field select { max-width: 210px; }
+@media (prefers-reduced-motion: reduce) { .crt-glass, .heart { animation: none; } }
+
+/* Phone: CRT panel poori chaudai, chhoti screen par scroll; kitty buttons view switcher ke neeche */
+@media (max-width: 700px) {
+  .crt-bezel { width: calc(100vw - 16px); max-height: calc(100dvh - 24px); overflow-y: auto; padding: 10px; border-radius: 18px; }
+  .crt-screen canvas { max-height: 60dvh; object-fit: contain; }
+  .crt-controls { gap: 8px; } .scope-field select { max-width: 150px; }
+}
+
+/* ---------- IoT header: brand chip, icon tools, live pulse ---------- */
+.hud-header { gap: var(--s3); padding: 6px var(--s3); background: linear-gradient(100deg, color-mix(in srgb, var(--surface) 92%, #2dd4bf 8%), var(--surface) 45%); }
+.brand { align-items: center; gap: 8px; }
+.brand-chip { width: 26px; height: 26px; fill: none; stroke: #5eead4; stroke-width: 1.6; stroke-linecap: round; }
+.brand-chip .beat { fill: #5eead4; stroke: none; transform-origin: 12px 12px; animation: beat 1.8s ease-in-out infinite; }
+@keyframes beat { 50% { transform: scale(1.7); opacity: .5; } }
+.tool-group { display: flex; align-items: center; gap: 4px; padding: 3px; border-radius: 14px; background: color-mix(in srgb, var(--surface-2) 70%, transparent); border: 1px solid var(--line); flex-wrap: nowrap; }
+.tool { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 34px; height: 34px; padding: 0 9px; border: 0; border-radius: 10px; background: transparent; color: var(--text); font: inherit; font-size: var(--fs-sm); text-decoration: none; cursor: pointer; transition: background-color .15s, transform .15s; }
+.tool:hover { background: var(--line); transform: translateY(-1px); }
+.tool:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tool .icon { width: 18px; height: 18px; }
+.tool:hover .icon.i-cat { animation: wiggle .6s ease-in-out infinite; }
+.tool:hover .icon.i-heart { animation: beat .7s ease-in-out infinite; }
+.tool.rec .icon { color: var(--bad); }
+.tool.rec:hover .icon { animation: beat 1s ease-in-out infinite; }
+@keyframes wiggle { 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
+#moodBtn[data-mood="workshop"] .mood-ico, #moodBtn[data-mood="daylight"] .mood-ico { animation: spin 14s linear infinite; }
+#moodBtn[data-mood="latenight"] .mood-ico { color: #a5b4fc; }
+#moodBtn[data-mood="neon"] .mood-ico { color: #f0abfc; filter: drop-shadow(0 0 5px #e879f9); }
+@keyframes spin { to { transform: rotate(360deg); } }
+.eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
+.eq i { width: 3px; height: 4px; border-radius: 2px; background: var(--text-dim); }
+#soundBtn[aria-pressed="true"] .eq i { background: #5eead4; animation: eq .8s ease-in-out infinite alternate; }
+#soundBtn[aria-pressed="true"] .eq i:nth-child(2) { animation-delay: .25s; }
+#soundBtn[aria-pressed="true"] .eq i:nth-child(3) { animation-delay: .5s; }
+@keyframes eq { from { height: 3px; } to { height: 14px; } }
+.rec-state { padding: 0 6px; font-size: .72rem; }
+.status-pill .dot { animation: beat 2s ease-in-out infinite; }
+
+/* Camera views: compact, icon + naam */
+.view-switch .seg { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Kitty buttons: 3D controls ke column ke paas */
+.kitty-bar { left: auto; right: 68px; bottom: var(--s3); flex-direction: row; align-items: center; }
+.kitty-bar .kitty { width: 40px; height: 40px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.kitty-bar .kitty-note { position: absolute; right: 0; bottom: 48px; white-space: nowrap; }
+body:not(.hide-right) .kitty-bar { right: calc(360px + var(--s3) * 2 + 56px); }
+@media (max-width: 900px) { .kitty-bar, body:not(.hide-right) .kitty-bar { top: 112px; bottom: auto; left: var(--s2); right: auto; flex-direction: row; } .kitty-bar .kitty-note { position: static; } }
+
+/* Sources: live pehle, icon ke saath */
+.sensor-item { order: 2; flex-wrap: wrap; row-gap: var(--s2); gap: var(--s3); transition: border-color .25s, box-shadow .25s, transform .15s; }
+.sensor-item.is-live { order: 1; border-color: #2dd4bf66; box-shadow: inset 3px 0 0 #2dd4bf; }
+.sensor-item:hover { transform: translateY(-1px); }
+.sensor-item .sensor-main { flex: 1 1 150px; min-width: 0; }
+.sensor-item .sensor-actions { margin-left: auto; }
+.src-ico { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 10px; background: var(--surface-2); color: var(--text-dim); }
+.src-ico .icon { width: 19px; height: 19px; }
+.is-live .src-ico { color: #5eead4; animation: ping 1.8s ease-out infinite; }
+@keyframes ping { from { box-shadow: 0 0 0 0 #2dd4bf80; } to { box-shadow: 0 0 0 9px #2dd4bf00; } }
+.live-pill { margin-left: auto; padding: 2px 9px; border-radius: 99px; font-size: .72rem; border: 1px solid var(--line); color: var(--text-dim); text-transform: uppercase; letter-spacing: .06em; }
+.live-pill.on { color: #5eead4; border-color: #2dd4bf; animation: ping 1.8s ease-out infinite; }
+
+/* Chhoti screen: header sirf icons */
+@media (max-width: 1180px) { .tool span:not(.eq):not(.sr-only) { display: none; } .rec-state { display: none; } }
+@media (max-width: 900px) { .session-actions .tool-group { justify-content: space-around; flex: 1; } .session-actions .tool span:not(.eq):not(.sr-only) { display: inline; } }
+
+/* ---------- Loading screen ---------- */
+#splash { position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; gap: 6px; background: radial-gradient(circle at 50% 45%, #1c1526, #0c0911 70%); color: #f8eef6; transition: opacity .6s ease, visibility .6s; animation: splash-safety .6s ease 20s forwards; }
+#splash.done { opacity: 0; visibility: hidden; }
+.splash-chip { width: 132px; height: 132px; fill: none; stroke: #5eead4; stroke-width: 2.4; stroke-linecap: round; }
+.splash-chip .core { fill: #5eead4; stroke: none; transform-origin: 60px 60px; animation: core 1.4s ease-in-out infinite; }
+.splash-chip .pins { stroke-dasharray: 6 6; animation: flow .9s linear infinite; }
+.splash-chip .ring { opacity: 0; transform-origin: 60px 60px; animation: ripple 2.1s ease-out infinite; }
+.splash-chip .r2 { animation-delay: 1.05s; }
+.splash-name { margin: 6px 0 0; font-size: 1.4rem; font-weight: 700; letter-spacing: .04em; }
+.splash-sub { margin: 0; font-size: .85rem; color: #c3b0c1; }
+.splash-bar { width: 170px; height: 3px; margin-top: 10px; overflow: hidden; border-radius: 3px; background: #ffffff1a; }
+.splash-bar i { display: block; width: 40%; height: 100%; background: linear-gradient(90deg, transparent, #5eead4, transparent); animation: slide 1.1s ease-in-out infinite; }
+@keyframes core { 50% { opacity: .35; transform: scale(.75); } }
+@keyframes flow { to { stroke-dashoffset: -12; } }
+@keyframes ripple { 0% { opacity: .7; transform: scale(.8); } 100% { opacity: 0; transform: scale(1.7); } }
+@keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+@keyframes splash-safety { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .brand-chip .beat, .status-pill .dot, .mood-ico, .is-live .src-ico, .live-pill, #splash *, .eq i { animation: none !important; } }
+
+/* Beech ki chaudai: kitty buttons sim dock ke upar, overlap nahi */
+@media (min-width: 901px) and (max-width: 1280px) { .kitty-bar, body:not(.hide-right) .kitty-bar { bottom: 76px; } }
+
+.btn-mini { padding: 3px 10px; margin-right: 6px; border-radius: 8px; font: inherit; font-size: .75rem; color: var(--text); background: var(--surface-2); border: 1px solid #2dd4bf; cursor: pointer; }
+.btn-mini[hidden] { display: none; }
+
+/* Board ke models: kya dekha / suna, confidence bar ke saath */
+.board-sense { order: 9; flex: 1 0 100%; display: grid; gap: 4px; padding-top: 6px; border-top: 1px solid var(--line); }
+.board-sense[hidden] { display: none; }
+.sense-row { display: grid; grid-template-columns: 16px minmax(0, 1fr) 64px 34px; align-items: center; gap: 8px; font-size: .78rem; }
+.sense-row .icon { color: #5eead4; }
+.sense-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sense-row i { height: 5px; border-radius: 4px; background: linear-gradient(90deg, #2dd4bf var(--p, 0%), var(--surface-2) var(--p, 0%)); }
+.sense-row b { text-align: right; font-weight: 600; color: var(--text-dim); }
+
+/* Simulator sirf chalte waqt dikhta hai (assistant chalata hai) */
+body:not(.sim-on) #item-sim, body:not(.sim-on) .sim-dock, body:not(.sim-on) [role="tab"][data-tab="simulate"] { display: none !important; }

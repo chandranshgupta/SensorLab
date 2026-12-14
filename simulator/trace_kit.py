@@ -63,6 +63,26 @@ _steps = itertools.count(1)
 _lock = threading.Lock()
 _fh = None
 
+# Disk protection: ek run ka trace file _MAX_BYTES se bada nahi hoga aur sirf sabse nayi _KEEP files rakhi jaati hain
+_MAX_BYTES = int(os.environ.get("APP_TRACE_MAX_BYTES", str(10 * 1024 * 1024)))
+_KEEP = int(os.environ.get("APP_TRACE_KEEP_FILES", "20"))
+_written = 0
+_limit_noted = False
+
+
+def _prune_old_traces() -> None:
+    """Naya trace file banane se pehle purani files hatao (nayi _KEEP-1 rakho)."""
+    try:
+        files = sorted(
+            (p for p in _DIR.glob("*.jsonl") if p != TRACE_FILE),
+            key=lambda p: p.stat().st_mtime,
+            reverse=True,
+        )
+        for stale in files[max(0, _KEEP - 1):]:
+            stale.unlink()
+    except OSError as err:
+        print(f"[trace] rotation notice: {err}", file=sys.stderr)
+
 
 def _rel(path: str) -> str:
     try:
@@ -78,12 +98,20 @@ def _emit(event: dict) -> None:
     event.setdefault("ts", round(time.time(), 6))
     event.setdefault("run_id", RUN_ID)
     line = json.dumps(event, default=str, ensure_ascii=False)
+    global _written, _limit_noted
     with _lock:
+        if _written + len(line) + 1 > _MAX_BYTES:
+            if not _limit_noted:
+                _limit_noted = True
+                print(f"[trace] size limit ({_MAX_BYTES} bytes) reached; further trace events dropped for this run.", file=sys.stderr)
+            return
         if _fh is None:
             _DIR.mkdir(parents=True, exist_ok=True)
+            _prune_old_traces()
             _fh = open(TRACE_FILE, "a", encoding="utf-8")
         _fh.write(line + "\n")
         _fh.flush()
+        _written += len(line) + 1
     if _ECHO:
         print(f"[trace] {line}", file=sys.stderr)
 

@@ -1,0 +1,5 @@
+{
+  "hub_host": "<laptop-wifi-ip>",
+  "hub_port": 8080,
+  "hub_token": "<pairing-token-from-hub>"
+}

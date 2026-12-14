@@ -1,0 +1,12 @@
+[package]
+name = "sensorlab-app"
+version = "0.1.0"
+edition = "2021"
+description = "SensorLab desktop app (Dioxus): 3D digital twin shell"
+
+[dependencies]
+dioxus = { version = "0.7", features = ["desktop"] }
+sensorlab-hub = { path = "../hub" }
+
+[build-dependencies]
+embed-resource = "3"

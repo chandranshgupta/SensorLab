@@ -22,6 +22,15 @@ yarn-error.log*
 .env.local
 .env.*.local
 !*.example
+!board/.env.example
+
+# TLS dev certificates aur private keys (scripts/make-dev-cert.js generate karta hai) - kabhi commit nahi
+certs/
+*.pem
+*.key
+
+# Agent ki local machine-specific settings
+.claude/settings.local.json
 
 # OS and Editor files
 .DS_Store
@@ -29,23 +38,45 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Runtime and port artifacts
+# Runtime, trace and temporary logs
 port.txt
-logs/launcher/*.log
-logs/trace/*.jsonl
+logs/
+scratch/
 *.tmp
 
-
-
-# AI Assistant, Rules and Preset Tooling
-.agent/
+# Project-preset files: preset-owned tooling and agent entry points are not committed (owner decision 2026-12-12).
+# Refresh them with the preset installer (install.cmd in the Preset package). Supersedes DEC-024.
 .agents/
+.agent/
 .claude/
+.githooks/
 AGENTS.md
 CLAUDE.md
 GEMINI.md
+# project-preset:begin - managed by the installer; edit outside this block only
+# Agent tooling that is generated or per-machine, kept out of the public repository.
+.agent/
+.claude/skills/
+# Live per-machine agent action log (THR-50); delete this line to share it through git.
+ACTION_LOG.md
+# Local secrets: the gate expects these to be ignored (PRE-01).
+.env
+.env.*
+!.env.example
+# project-preset:end
 
-# Memory Triad
-PROJECT_BRAIN.md
-FLOW.md
-DECISION.md
+# Dioxus app build output
+/target/
+app/target/
+
+board/models/
+
+# Phone helper ka build (android/SensorStream.java se banta hai)
+android/build/
+
+# Banaye hue apps (exe, apk)
+release/
+
+# Vendored three.js ka build folder source hai, build output nahi: iske bina dashboard khali rehta hai
+!client/vendor/three/build/
+!client/vendor/three/build/**

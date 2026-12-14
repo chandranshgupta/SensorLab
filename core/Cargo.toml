@@ -1,0 +1,11 @@
+[package]
+name = "sensorlab-core"
+version = "0.1.0"
+edition = "2021"
+description = "SensorLab shared core: protocol validation, auth and network trust rules (ports of server/*.js)"
+
+[dependencies]
+serde_json = "1"
+sha2 = "0.10"
+getrandom = "0.2"
+url = "2"

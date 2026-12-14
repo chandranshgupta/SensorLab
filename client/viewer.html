@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Arduino UNO Q: 3D viewer</title>
+  <link rel="icon" href="/client/icon.svg" type="image/svg+xml">
+  <meta name="description" content="Standalone 3D viewer for the Arduino UNO Q (ABX00162): click parts, plug cables and sensors, flip the board.">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/vendor/three/build/three.module.js",
+      "three/addons/": "/vendor/three/examples/jsm/"
+    }
+  }
+  </script>
+  <script src="/client/js/theme.js"></script>
+  <link rel="stylesheet" href="/client/tokens.css">
+  <style>
+    /* Hallmark · checked: 2026-12-12 · genre: modern-minimal (inferred, app screen)
+     * floor: tokens from tokens.css, focus-visible, no glass · built: the project · redesign: polish · shape: app screen */
+    html, body { height: 100%; overflow: clip; }
+    body { font-size: var(--fs-sm); }
+    #ui button:focus-visible, .bt button:focus-visible, #ix:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    canvas { display: block; width: 100%; height: 100%; }
+    #ui, #info, #log, .lb, #tip { background: var(--surface); border: 1px solid var(--line); color: var(--text); }
+    #ui {
+      position: fixed;
+      left: var(--s3);
+      top: calc(var(--s3) + env(safe-area-inset-top, 0px));
+      border-radius: var(--r-panel);
+      padding: var(--s3);
+      max-width: 280px;
+      z-index: 10;
+    }
+    #ui h1 { font-size: var(--fs-md); font-weight: 650; text-wrap: balance; }
+    .ui-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+    #ui .ui-toggle { display: grid; place-items: center; width: 32px; min-height: 32px; height: 32px; margin: 0; padding: 0; flex: none; }
+    #uiBody { margin-top: var(--s2); max-height: 62dvh; overflow-y: auto; }
+    #ui.collapsed #uiBody { display: none; }
+    #ui.collapsed { max-width: none; }
+    @media (pointer: coarse) { #ui button, .bt button { min-height: 40px; } #ui .ui-toggle { width: 40px; height: 40px; } }
+    #ui button, .bt button {
+      min-height: 32px;
+      margin: var(--s1) var(--s1) 0 0;
+      padding: 0 var(--s3);
+      border: 1px solid var(--line-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: var(--r-control);
+      font: inherit;
+      cursor: pointer;
+      transition: background-color var(--dur-micro), border-color var(--dur-micro);
+    }
+    #ui button:hover, .bt button:hover { background: var(--line); }
+    #ui button:active, .bt button:active { background: var(--line-strong); }
+    #ui button:disabled, .bt button:disabled { opacity: 0.45; cursor: not-allowed; }
+    #ui .theme-pick { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin: var(--s2) 0; color: var(--text-dim); }
+    #ui select { min-height: 32px; background: var(--surface-inset); color: var(--text); border: 1px solid var(--line-strong); border-radius: var(--r-control); padding: 0 var(--s2); font: inherit; }
+    #ui small { display: block; color: var(--text-dim); margin-top: var(--s2); }
+    #ld { position: fixed; inset: 0; display: grid; place-items: center; color: var(--text-dim); z-index: 20; pointer-events: none; }
+    .lb {
+      position: fixed;
+      pointer-events: none;
+      font-size: var(--fs-xs);
+      padding: 1px var(--s1);
+      border-radius: var(--r-control);
+      white-space: nowrap;
+      transform: translate(-50%, -120%);
+      z-index: 5;
+    }
+    #parts { margin: var(--s2) 0 var(--s1); }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); font-size: var(--fs-sm); }
+    #info {
+      position: fixed;
+      right: var(--s3);
+      top: calc(var(--s3) + env(safe-area-inset-top, 0px));
+      width: min(320px, 100% - var(--s5));
+      max-height: 72vh;
+      overflow: auto;
+      border-radius: var(--r-panel);
+      padding: var(--s3) var(--s4);
+      z-index: 10;
+    }
+    #info[hidden] { display: none; }
+    #info h2 { font-size: var(--fs-md); font-weight: 650; margin: 0 var(--s5) var(--s1) 0; text-wrap: balance; }
+    #info p { margin: 0 0 var(--s2); }
+    #info ul { margin: 0 0 var(--s2); padding-left: var(--s4); font-size: var(--fs-sm); }
+    #ix {
+      position: absolute;
+      right: var(--s2);
+      top: var(--s2);
+      width: 32px;
+      height: 32px;
+      border: 0;
+      background: none;
+      color: var(--text);
+      font-size: var(--fs-xl);
+      line-height: 1;
+      border-radius: var(--r-control);
+      cursor: pointer;
+    }
+    #ix:hover { background: var(--line); }
+    #ist { font-size: var(--fs-sm); font-weight: 650; }
+    #ilv { font-size: var(--fs-sm); color: var(--text-dim); margin: 2px 0; }
+    #log {
+      position: fixed;
+      left: var(--s3);
+      bottom: calc(var(--s3) + env(safe-area-inset-bottom, 0px));
+      max-width: min(420px, 100% - var(--s5));
+      font-size: var(--fs-xs);
+      border-radius: var(--r-panel);
+      padding: var(--s1) var(--s2);
+      z-index: 10;
+    }
+    #log:empty { display: none; }
+    #tip { position: fixed; display: none; pointer-events: none; font-size: var(--fs-xs); padding: 2px var(--s2); border-radius: var(--r-control); z-index: 15; }
+    #ui button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+    .lb.support { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .live { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+    @media (max-width: 640px) {
+      #info { top: auto; bottom: 60px; }
+      #ui { max-width: 220px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="ld" role="status">Setting up the board…</div>
+  <div id="tip"></div>
+  <div id="ui">
+    <div class="ui-head">
+      <h1>Arduino UNO Q (ABX00162)</h1>
+      <button id="uiToggle" class="ui-toggle" aria-expanded="true" aria-controls="uiBody" aria-label="Show or hide the controls" title="Controls"><svg class="icon" aria-hidden="true"><use href="/client/icons.svg#i-sliders"/></svg></button>
+    </div>
+    <div id="uiBody">
+    <button id="bl">Labels</button>
+    <button id="bw">Cables &amp; sensors</button>
+    <button id="bsShop" title="Choose which of this PC's sensors are connected">Choose sensors</button>
+    <button id="bs" aria-pressed="true" title="Show or hide the PC's sensors coming out of the host cube">Support sensors</button>
+    <button id="bm">LED matrix</button>
+    <button id="bf">Flip</button>
+    <button id="br">Spin</button>
+    <button id="bx">Reset</button>
+    <div id="views" role="group" aria-label="Camera view"></div>
+    <label class="theme-pick" for="themeSelect"><span>Theme</span>
+      <select id="themeSelect" aria-label="Theme">
+        <option value="plum">Plum</option>
+        <option value="paper">Paper</option>
+        <option value="slate">Slate</option>
+      </select>
+    </label>
+    <div id="parts"></div>
+    <small>Click a part for details. Drag a plug onto its port, or drag a sensor around the floor.</small>
+    <small>Sensor labels show live board data from the hub, or “no data”. The LED matrix animation is illustrative only.</small>
+    </div>
+  </div>
+  <div id="info" hidden>
+    <button id="ix" title="Close" aria-label="Close details">&times;</button>
+    <h2 id="it"></h2>
+    <p id="id"></p>
+    <ul id="is"></ul>
+    <div id="ist"></div>
+    <div id="ilv"></div>
+    <div class="bt">
+      <button id="iso">Isolate</button>
+      <button id="ipl" hidden>Plug in</button>
+    </div>
+  </div>
+  <div id="log"></div>
+
+  <!-- Shared vendor Three.js aur modular Arduino UNO Q board model -->
+  <script type="module" src="/client/js/three-boot.js"></script>
+  <script defer src="/client/js/stage.js"></script>
+  <script defer src="/client/js/input-map.js"></script>
+  <script defer src="/client/orbit-lite.js"></script>
+  <script defer src="/client/js/controls-ui.js"></script>
+  <script defer src="/client/js/config.js"></script>
+  <script defer src="/client/js/live-board-feed.js"></script>
+  <script defer src="/client/js/host-support.js"></script>
+  <script defer src="/client/js/sensor-shop.js"></script>
+  <!-- Distributed tracing kit (Prime Directive P9) -->
+  <script defer src="/client/trace-kit.js"></script>
+  <script defer src="/client/board-model.js"></script>
+
+  <script type="module">
+    (async () => {
+      // DOM element aur vector helpers
+      const $ = id => document.getElementById(id);
+      const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+      // Live board feed: sensor labels sirf hub ke asli `board` telemetry se bante hain (sine-wave fake numbers hata diye)
+      const boardFeed = SensorLabBoardFeed.createBoardFeed({ wsUrl: SensorLabNet.wsUrl(), WebSocketImpl: WebSocket });
+      boardFeed.connect();
+
+      // Three.js renderer, scene aur perspective camera setup karo
+      const scene = new THREE.Scene();
+      const cam = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 1, 3000);
+      cam.position.set(-50, 125, 175);
+
+      const ren = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      ren.setPixelRatio(devicePixelRatio);
+      ren.setSize(innerWidth, innerHeight);
+      ren.outputColorSpace = THREE.SRGBColorSpace;
+      ren.toneMapping = THREE.ACESFilmicToneMapping;
+      ren.toneMappingExposure = 1.0;
+      ren.domElement.style.touchAction = 'none';
+      document.body.prepend(ren.domElement);
+
+      const ctl = new SensorLabOrbit(THREE, cam, ren.domElement);
+      ctl.enableDamping = true;
+      ctl.target.set(25, -5, 10);
+      ctl.autoRotateSpeed = 1.5;
+      ctl.minDistance = 30;
+      ctl.maxDistance = 800;
+      ctl.panLimit = 160; // board home se itni door tak hi pan
+      ctl.saveHome();
+
+      // Photorealistic studio lighting & HDR reflection map
+      {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 256;
+        const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
+        gr.addColorStop(0, '#e4ebf2');
+        gr.addColorStop(0.5, '#9aa5b1');
+        gr.addColorStop(1, '#3b4249');
+        g.fillStyle = gr;
+        g.fillRect(0, 0, 512, 256);
+        g.fillStyle = '#fff';
+        g.fillRect(60, 45, 130, 30);
+        g.fillRect(300, 35, 160, 22);
+        const e = new THREE.CanvasTexture(c);
+        e.mapping = THREE.EquirectangularReflectionMapping;
+        e.colorSpace = THREE.SRGBColorSpace;
+        scene.environment = new THREE.PMREMGenerator(ren).fromEquirectangular(e).texture;
+      }
+      scene.add(new THREE.HemisphereLight(0xfff1e0, 0x5a4636, 0.5));
+      // Board ke neeche garam roshni ka ghera (dashboard jaisa mood)
+      const stagePool = SensorLabStage.addFloorPool(THREE, scene, { y: -10.6, radius: 700, lightHeight: 240 });
+      const dl = new THREE.DirectionalLight(0xffecd6, 0.9);
+      dl.position.set(60, 140, 80);
+      scene.add(dl);
+      // Theme ke hisaab se floor/lights (aur theme badalne par update)
+      SensorLabStage.apply({ pool: stagePool, key: dl });
+      window.addEventListener('sensorlab-theme', () => SensorLabStage.apply({ pool: stagePool, key: dl }));
+
+      // Shared board model create karo (D13 starts unplugged so user can drag or interact)
+      const board = SensorLabBoard.createArduinoUnoQBoard(THREE, {
+        d13PluggedByDefault: false,
+        onTexturesLoaded: () => {
+          const ld = $('ld');
+          if (ld) ld.remove();
+        }
+      });
+      setTimeout(() => { const ld = $('ld'); if (ld) ld.remove(); }, 350);
+
+      const {
+        group: boardGroup,
+        side, top, bot, decor,
+        lm, lp, lmat, led,
+        pick, reg, PORTS, devs,
+        usb, qw, gy, acc, hostCube,
+        upd, INFO, wp
+      } = board;
+      scene.add(boardGroup);
+
+      let ledOn = true;
+      const col = new THREE.Color();
+
+      // UI: highlight, select, isolate state
+      let sel = null, iso = false, hl = [], foc = null;
+      const info = $('info');
+
+      function clearHL() {
+        hl.forEach(h => {
+          h.m.material = h.o;
+          h.m.remove(h.e);
+          h.e.geometry.dispose();
+        });
+        hl = [];
+      }
+
+      function setHL(id) {
+        clearHL();
+        (reg[id] || []).forEach(m => {
+          const o = m.material, cl = x => {
+            if (!x.emissive) return x;
+            const c = x.clone();
+            c.emissive = new THREE.Color(0x1d6bff);
+            return c;
+          };
+          m.material = Array.isArray(o) ? o.map(cl) : cl(o);
+          const e = new THREE.LineSegments(
+            new THREE.EdgesGeometry(m.geometry),
+            new THREE.LineBasicMaterial({ color: 0x00e5ff, depthTest: false, transparent: true })
+          );
+          e.renderOrder = 999;
+          m.add(e);
+          hl.push({ m, o, e });
+        });
+      }
+
+      function applyIso() {
+        const on = iso && sel;
+        pick.forEach(m => {
+          if (m.userData.cid) {
+            m.visible = !on || m.userData.cid === sel || (m.userData.cid === 'board' && m.geometry.type !== 'ExtrudeGeometry' && sel === 'board') || (m === top || m === bot);
+          }
+        });
+        [top, bot].forEach(p => {
+          p.material.transparent = !!on;
+          p.material.opacity = on ? 0.18 : 1;
+          p.material.needsUpdate = true;
+        });
+        side.visible = !on || sel === 'board';
+        decor.forEach(d => d.visible = !on);
+        lm.visible = !on;
+      }
+
+      function status(d) {
+        return d.plugged ? '● Plugged into ' + d.port.name : '○ Unplugged - drag the plug onto the glowing port';
+      }
+
+      function refresh() {
+        if (!sel) return;
+        const d = devs.find(x => x.info === sel);
+        $('ist').textContent = d ? status(d) : '';
+        $('ipl').hidden = !d;
+        if (d) $('ipl').textContent = d.plugged ? 'Unplug' : 'Plug in';
+        $('iso').textContent = iso ? 'Show all' : 'Isolate';
+      }
+
+      function select(id) {
+        if (window.SensorLabTrace && window.SensorLabTrace.touch) {
+          window.SensorLabTrace.touch('3d', id, 'select');
+        }
+        sel = id;
+        const i = INFO[id];
+        if (!i) return;
+        setHL(id);
+        info.hidden = false;
+        $('it').textContent = i[0];
+        $('id').textContent = i[1];
+        $('is').innerHTML = i[2].map(s => '<li>' + s + '</li>').join('');
+        refresh();
+        applyIso();
+
+        const bx = new THREE.Box3();
+        (reg[id] || []).forEach(m => {
+          if (m.visible !== false) bx.expandByObject(m);
+        });
+        if (id !== 'board' && !bx.isEmpty()) {
+          const c = bx.getCenter(V(0, 0, 0));
+          foc = { t: c, d: Math.max(70, Math.min(230, bx.getSize(V(0, 0, 0)).length() * 2.4)) };
+        } else if (id === 'board') {
+          foc = { t: V(0, 0, 0), d: 170 };
+        }
+      }
+
+      function deselect() {
+        sel = null;
+        iso = false;
+        clearHL();
+        info.hidden = true;
+        applyIso();
+      }
+
+      $('ix').onclick = deselect;
+      $('iso').onclick = () => { iso = !iso; applyIso(); refresh(); };
+
+      const logm = t => {
+        const l = $('log'), e = document.createElement('div');
+        e.textContent = t;
+        l.appendChild(e);
+        while (l.children.length > 5) l.firstChild.remove();
+      };
+
+      const power = () => !!PORTS.usbc.occ;
+      let bootT = performance.now();
+
+      // UI Parts tray populating
+      devs.forEach(d => {
+        const r = document.createElement('div');
+        r.className = 'row';
+        r.innerHTML = '<span>' + INFO[d.info][0].split(' - ')[0].replace(/ \(.*|\).*/, '') + '</span>';
+        const b = document.createElement('button');
+        d.btn = b;
+        b.onclick = () => toggle(d);
+        r.appendChild(b);
+        $('parts').appendChild(r);
+      });
+
+      function plugMsg(d, on) {
+        const m = {
+          usbcable: on ? 'USB-C: 5 V applied, board powered (real Linux boot takes ~20-30 s).' : 'USB-C unplugged, board unpowered.',
+          qwiicdev: on ? 'Qwiic: Modulino Thermo on I2C4 (3.3 V, PD13 SDA / PD12 SCL).' : 'Qwiic unplugged: node lost its link.',
+          gy521: on ? 'JANALOG: GY-521 on 3V3, GND, A4 (SDA), A5 (SCL), I2C3.' : 'GY-521 jumpers unplugged.',
+          led13: on ? 'LED between D13 and GND (add a resistor on real hardware).' : 'LED removed from D13.'
+        };
+        logm(m[d.info]);
+      }
+
+      function doPlug(d, P) {
+        if (window.SensorLabTrace && window.SensorLabTrace.touch) {
+          window.SensorLabTrace.touch('3d', d.info, 'plug');
+        }
+        d.plugged = P;
+        P.occ = d;
+        if (d === usb) bootT = performance.now();
+        plugMsg(d, 1);
+        btns();
+        refresh();
+      }
+
+      function doUnplug(d) {
+        if (!d.plugged) return;
+        if (window.SensorLabTrace && window.SensorLabTrace.touch) {
+          window.SensorLabTrace.touch('3d', d.info, 'unplug');
+        }
+        d.port.occ = null;
+        d.plugged = null;
+        plugMsg(d, 0);
+        btns();
+        refresh();
+      }
+
+      function toggle(d) {
+        if (d.plugged) {
+          doUnplug(d);
+          d.pg.position.y += 14;
+          d.homing = true;
+        } else if (d.port.occ && d.port.occ !== d) {
+          logm(d.port.name + ' is busy.');
+        } else {
+          doPlug(d, d.port);
+        }
+      }
+
+      const btns = () => devs.forEach(d => d.btn.textContent = d.plugged ? 'Unplug' : 'Plug in');
+      btns();
+
+      // Pointer Raycasting aur Drag-and-Drop Interaction
+      const rc = new THREE.Raycaster(), mp = new THREE.Vector2(), pl = new THREE.Plane(V(0, 1, 0), 0), pt = V(0, 0, 0);
+      const vis = o => {
+        for (; o; o = o.parent) if (!o.visible) return false;
+        return true;
+      };
+      const aim = e => {
+        mp.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+        rc.setFromCamera(mp, cam);
+      };
+      const pickAt = e => {
+        aim(e);
+        const h = rc.intersectObjects(pick.filter(vis), false);
+        return h[0] ? h[0].object : null;
+      };
+
+      let dn = null, drag = null;
+      const tip = $('tip');
+      function marks(d, on, near) {
+        d.port.ms.forEach(m => {
+          m.visible = on;
+          m.material.color.setHex(near ? 0xffffff : 0x2dff6a);
+        });
+      }
+
+      addEventListener('pointerdown', e => {
+        if (e.target !== ren.domElement) return;
+        foc = null;
+        const o = pickAt(e);
+        dn = { x: e.clientX, y: e.clientY, o, moved: false };
+        if (o && o.userData.drag) {
+          ctl.enabled = false;
+          const { d, part } = o.userData.drag, g = part === 'plug' ? d.pg : d.bg;
+          aim(e);
+          pl.constant = -(part === 'plug' ? 14 : g.position.y);
+          rc.ray.intersectPlane(pl, pt);
+          drag = { d, part, g, off: V(g.position.x - pt.x, 0, g.position.z - pt.z), on: false };
+        }
+      }, true);
+
+      addEventListener('pointermove', e => {
+        if (drag) {
+          if (!drag.on && Math.hypot(e.clientX - dn.x, e.clientY - dn.y) > 5) {
+            drag.on = true;
+            dn.moved = true;
+            if (drag.part === 'plug') {
+              doUnplug(drag.d);
+              marks(drag.d, true);
+            }
+          }
+          if (drag.on) {
+            aim(e);
+            rc.ray.intersectPlane(pl, pt);
+            const { d, g, part } = drag;
+            g.position.x = pt.x + drag.off.x;
+            g.position.z = pt.z + drag.off.z;
+            if (part === 'plug') {
+              g.position.y = 14;
+              const n = Math.hypot(g.position.x - d.port.p.x, g.position.z - d.port.p.z) < 16 && (!d.port.occ);
+              drag.near = n;
+              marks(d, true, n);
+              if (n) g.position.lerp(d.port.p, 0.6);
+            }
+            d.dirty = true;
+          }
+          return;
+        }
+        if (dn && Math.hypot(e.clientX - dn.x, e.clientY - dn.y) > 5) dn.moved = true;
+        if (!dn && e.target === ren.domElement) {
+          const o = pickAt(e), i = o && INFO[o.userData.cid];
+          ren.domElement.style.cursor = o && o.userData.drag ? 'grab' : (o ? 'pointer' : '');
+          tip.style.display = i ? 'block' : 'none';
+          if (i) {
+            tip.textContent = i[0];
+            tip.style.left = (e.clientX + 14) + 'px';
+            tip.style.top = (e.clientY + 14) + 'px';
+          }
+        }
+      });
+
+      addEventListener('pointerup', e => {
+        ctl.enabled = true;
+        if (drag && drag.on) {
+          const { d } = drag;
+          marks(d, false);
+          if (drag.part === 'plug') {
+            if (drag.near) doPlug(d, d.port);
+            else logm('Dropped: not seated in a port.');
+          }
+          drag = null;
+          dn = null;
+          return;
+        }
+        drag = null;
+        if (dn && !dn.moved && e.target === ren.domElement) {
+          if (dn.o) select(dn.o.userData.cid);
+          else deselect();
+        }
+        dn = null;
+      });
+
+      // Escape ab controller ke onCommand se handle hota hai (neeche), taaki help panel bhi band ho
+
+      // Pinout overlays aur 3D labels
+      const L = SensorLabBoard.BOARD_PINOUT_LABELS.map(l => [l[0], wp(...l[1]), l[2]]);
+      const mkEl = c => {
+        const e = document.createElement('div');
+        e.className = c;
+        document.body.appendChild(e);
+        return e;
+      };
+      const els = L.map(l => {
+        const e = mkEl('lb');
+        e.textContent = l[0];
+        return e;
+      });
+      let showL = true;
+      const tags = {};
+      devs.forEach(d => tags[d.tag] = mkEl('lb live'));
+
+      $('bl').onclick = () => showL = !showL;
+      $('bw').onclick = () => { acc.visible = !acc.visible; };
+
+      // Phone par controls panel band shuru hota hai (model dikhe); PC par khula
+      const setUiOpen = (open) => { $('ui').classList.toggle('collapsed', !open); $('uiToggle').setAttribute('aria-expanded', String(open)); };
+      setUiOpen(!matchMedia('(max-width: 640px)').matches);
+      $('uiToggle').onclick = () => setUiOpen($('ui').classList.contains('collapsed'));
+      $('themeSelect').value = SensorLabTheme.get();
+      $('themeSelect').onchange = (e) => SensorLabTheme.set(e.target.value);
+
+      // Support sensors: PC ke real sensors cube se nikalte chips ki tarah, hub ke live data ke saath (on/off button)
+      const sensorShop = SensorLabShop.create({
+        fetchFn: (url, opts) => fetch(url, opts),
+        fetchOptions: (extra) => SensorLabNet.withToken(extra),
+        onChange: () => support.refresh()
+      });
+      const support = SensorLabHostSupport.createSupportSensors(THREE, {
+        cubeMesh: board.hostCubeMesh,
+        onOpenShop: () => sensorShop.open(),
+        parent: acc,
+        origin: hostCube,
+        cable: () => (usb.wires[0] ? usb.wires[0].curve : null),
+        isPlugged: () => usb.plugged,
+        fetchFn: (url, opts) => fetch(url, opts),
+        fetchOptions: () => SensorLabNet.withToken()
+      });
+      support.enableClick(ren.domElement, () => cam);
+      support.start();
+      $('bsShop').onclick = () => sensorShop.open();
+      // ---- Navigation: views, commands (keyboard, double-click/tap), on-screen controls ----
+      const VIEWS = [
+        { name: 'Orbit', pos: V(-50, 125, 175), target: V(25, -5, 10) },
+        { name: 'Top', pos: V(25, 240, 10.5), target: V(25, -5, 10) },
+        { name: 'Isometric', pos: V(170, 130, 170), target: V(25, -5, 10) },
+        { name: 'Front', pos: V(25, 25, 230), target: V(25, -5, 10) }
+      ];
+      let viewIndex = 0;
+      const goView = (i) => { viewIndex = ((i % VIEWS.length) + VIEWS.length) % VIEWS.length; foc = null; ctl.moveTo(VIEWS[viewIndex].pos, VIEWS[viewIndex].target); };
+      VIEWS.forEach((v, i) => {
+        const b = document.createElement('button');
+        b.textContent = v.name;
+        b.title = `${v.name} view (${i + 1})`;
+        b.onclick = () => goView(i);
+        $('views').appendChild(b);
+      });
+      const controlsUi = SensorLabControlsUI.create({
+        controller: ctl,
+        onFit: () => { foc = { t: V(0, 0, 0), d: 170 }; },
+        onReset: () => { deselect(); foc = null; ctl.reset(); }
+      });
+      ctl.onCommand = (a) => {
+        switch (a.kind) {
+          case 'reset':
+            // Double-click/tap kisi part par ho toh view reset nahi (part select ka kaam alag hai)
+            if (a.source && pickAt({ clientX: a.clientX, clientY: a.clientY })) return true;
+            deselect(); foc = null; ctl.reset(); return true;
+          case 'fit': foc = { t: V(0, 0, 0), d: 170 }; return true;
+          case 'view': if (a.index < VIEWS.length) goView(a.index); return true;
+          case 'cycleView': goView(viewIndex + 1); return true;
+          case 'help': controlsUi.toggleHelp(); return true;
+          case 'escape': deselect(); controlsUi.closeHelp(); return true;
+          default: return false;
+        }
+      };
+
+      $('bs').onclick = () => {
+        support.setEnabled(!support.isEnabled());
+        $('bs').setAttribute('aria-pressed', String(support.isEnabled()));
+        // ON karne par camera PC cube ki taraf jaata hai taaki chips turant dikhein
+        if (support.isEnabled()) { acc.visible = true; foc = { t: hostCube.clone(), d: 210 }; }
+      };
+      $('bm').onclick = () => ledOn = !ledOn;
+      $('br').onclick = () => ctl.autoRotate = !ctl.autoRotate;
+      $('bf').onclick = () => { cam.position.y *= -1; ctl.update(); };
+      $('bx').onclick = () => location.reload();
+      $('ipl').onclick = () => {
+        const d = devs.find(x => x.info === sel);
+        if (d) toggle(d);
+      };
+
+      addEventListener('resize', () => {
+        cam.aspect = innerWidth / innerHeight;
+        cam.updateProjectionMatrix();
+        ren.setSize(innerWidth, innerHeight);
+      });
+
+      const v = new THREE.Vector3();
+
+      // Main Animation Render Loop
+      (function loop(ms) {
+        requestAnimationFrame(loop);
+        const t = ms / 1000, P = power();
+
+        // Cables physics & positions updates
+        devs.forEach(d => {
+          const g = d.pg;
+          let mv = d.dirty;
+          d.dirty = false;
+          if (!(drag && drag.on && drag.d === d && drag.part === 'plug')) {
+            if (d.plugged) {
+              const dd = g.position.distanceTo(d.port.p);
+              if (dd > 0.01) {
+                g.position.lerp(d.port.p, 0.35);
+                mv = true;
+              }
+            } else {
+              const tgt = d.homing ? V(d.home.x, d.floorY, d.home.z) : null;
+              if (tgt) {
+                g.position.x += (tgt.x - g.position.x) * 0.12;
+                g.position.z += (tgt.z - g.position.z) * 0.12;
+                if (Math.hypot(tgt.x - g.position.x, tgt.z - g.position.z) < 0.5) d.homing = false;
+                mv = true;
+              }
+              if (Math.abs(g.position.y - d.floorY) > 0.05) {
+                g.position.y += (d.floorY - g.position.y) * 0.2;
+                mv = true;
+              }
+            }
+          }
+          if (mv) upd(d);
+        });
+
+        // D13 LED: koi real D13 state telemetry nahi hai, isliye fake blink nahi; model mein band dikhta hai
+        lmat.emissiveIntensity = 0;
+        if (led.halo) led.halo.visible = false;
+
+        // 104-LED matrix heartbeat aur boot sweep animation
+        const beat = 0.45 + 0.55 * Math.abs(Math.sin(t * 2.4));
+        const boot = P && (ms - bootT < 3500);
+        lp.forEach(([c, r], i) => {
+          col.setRGB(0, 0, 0);
+          if (ledOn && P) {
+            if (boot) {
+              if (Math.abs(c - ((ms - bootT) / 3500 * 16 - 1.5)) < 1.2) {
+                col.setRGB(0.15, 0.55, 1);
+              }
+            } else {
+              const x = (c - 6) / 5.4, y = (3.2 - r) / 3.2;
+              if (Math.pow(x * x + y * y - 1, 3) - x * x * y * y * y <= 0) {
+                col.setRGB(0.15 * beat, 0.55 * beat, beat);
+              }
+            }
+          }
+          lm.setColorAt(i, col);
+        });
+        lm.instanceColor.needsUpdate = true;
+
+        // Selection highlight pulsation
+        hl.forEach(h => {
+          const k = 0.45 + 0.4 * Math.sin(t * 5);
+          (Array.isArray(h.m.material) ? h.m.material : [h.m.material]).forEach(m => {
+            if (m.emissive) m.emissiveIntensity = k;
+          });
+        });
+
+        // Port markers pulsing
+        Object.values(PORTS).forEach(Q => {
+          if (Q.ms) {
+            Q.ms.forEach(m => {
+              if (m.visible) {
+                const s = 1 + 0.15 * Math.sin(t * 8);
+                m.scale.set(s, s, s);
+              }
+            });
+          }
+        });
+
+        // Camera focus lerp
+        if (foc) {
+          ctl.target.lerp(foc.t, 0.12);
+          const dir = cam.position.clone().sub(ctl.target).normalize();
+          const cd = cam.position.distanceTo(ctl.target);
+          const nd = cd + (foc.d - cd) * 0.12;
+          cam.position.copy(ctl.target).addScaledVector(dir, nd);
+          if (ctl.target.distanceTo(foc.t) < 0.3 && Math.abs(nd - foc.d) < 0.6) foc = null;
+        }
+
+        ctl.update();
+        ren.render(scene, cam);
+
+        // 3D Screen labels projection
+        const up = cam.position.y > 0 ? 1 : -1;
+        els.forEach((e, i) => {
+          const l = L[i];
+          if (!showL || l[2] !== up || (iso && sel)) {
+            e.style.visibility = 'hidden';
+            return;
+          }
+          v.copy(l[1]).project(cam);
+          e.style.visibility = 'visible';
+          e.style.left = ((v.x + 1) / 2 * innerWidth) + 'px';
+          e.style.top = ((1 - v.y) / 2 * innerHeight) + 'px';
+        });
+
+        support.project(cam, innerWidth, innerHeight, !acc.visible || (iso && sel));
+
+        const f = (n, a) => n.toFixed(a);
+        const txt = {
+          VBUS: usb.plugged ? 'USB-C 5 V (nominal, not measured)' : 'no power',
+          qw: qw.plugged && P ? SensorLabBoardFeed.describeThermo(boardFeed) : 'no link',
+          gy: gy.plugged && P ? SensorLabBoardFeed.describeAccel(boardFeed) : 'no link',
+          led: led.plugged && P ? 'D13 (state not reported)' : 'unplugged'
+        };
+        const anch = {
+          VBUS: () => usb.pg.position.clone().add(V(0, 10, 0)),
+          qw: () => qw.bg.position.clone().add(V(0, 10, 0)),
+          gy: () => gy.bg.position.clone().add(V(0, 16, 0)),
+          led: () => led.pg.position.clone().add(V(0, 16, 0))
+        };
+        devs.forEach(d => {
+          const e = tags[d.tag];
+          v.copy(anch[d.tag]()).project(cam);
+          const hid = !acc.visible || v.z > 1 || (iso && sel);
+          e.style.visibility = hid ? 'hidden' : 'visible';
+          e.textContent = txt[d.tag];
+          e.style.left = ((v.x + 1) / 2 * innerWidth) + 'px';
+          e.style.top = ((1 - v.y) / 2 * innerHeight) + 'px';
+        });
+
+        if (sel && devs.some(d => d.info === sel)) {
+          const d = devs.find(x => x.info === sel);
+          $('ilv').textContent = 'Live (simulated): ' + txt[d.tag];
+        } else {
+          $('ilv').textContent = '';
+        }
+      })(0);
+    })();
+  </script>
+</body>
+</html>

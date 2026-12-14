@@ -33,8 +33,10 @@ from pathlib import Path
 
 # ---- project settings (sirf yeh hissa edit karo) ------------------------------
 APP_NAME = "SensorLab"
-APP_KIND = "module"                 # "module": python -m APP_MODULE chalega   "server": python SERVER_ARGS chalega
-APP_MODULE = "simulator.main"       # default entry module jab tak server ready na ho
+APP_KIND = "node"                   # "module": python -m APP_MODULE   "server": python SERVER_ARGS   "node": node NODE_ENTRY (SensorLab hub)
+APP_MODULE = "simulator.main"       # "module" kind ka entry (node kind mein yeh simulator action ke liye hai)
+NODE_ENTRY = "server/index.js"      # "node" kind ka entry script (constitution ka run command)
+NODE_MIN = (18, 15)                 # fs.statfsSync aur node:test ke liye minimum Node version
 PORT = int(os.environ.get("PORT") or (Path("port.txt").read_text().strip() if Path("port.txt").exists() else 8080))
 SERVER_ARGS = ["-m", "http.server", str(PORT)]
 APP_URL = f"http://127.0.0.1:{PORT}"
@@ -47,7 +49,9 @@ TRACE_KIT = "simulator/trace_kit.py"
 PREFLIGHT = "preflight.py"
 TEST_LIVE_MARKER = "live"
 # Project ke custom actions: (naam, label, description, interpreter ke baad ke argv)
-EXTRA_ACTIONS: list[tuple[str, str, str, list[str]]] = []
+EXTRA_ACTIONS: list[tuple[str, str, str, list[str]]] = [
+    ("sim", "Simulator", "stream synthetic telemetry to a running hub (no hardware needed)", ["-m", "simulator.main"]),
+]
 # ------------------------------------------------------------------------------
 
 ROOT = Path(__file__).resolve().parent
@@ -202,9 +206,47 @@ def install(force: bool = False) -> int:
     if rc != 0:
         say("FAIL", f"install failed - details in {_log_path}")
         return rc
+    (ROOT / ".venv").mkdir(parents=True, exist_ok=True)  # .venv na ho (run.bat ke bina chalaya) toh stamp likhna crash na kare
     shutil.copyfile(req, ROOT / ".venv" / ".installed-requirements")
     say("OK", "dependencies installed")
     return 0
+
+
+def node_version() -> tuple[int, ...] | None:
+    """Installed Node ka version (None agar node PATH par nahi hai ya chalta nahi)."""
+    node = shutil.which("node")
+    if not node:
+        return None
+    try:
+        out = subprocess.run([node, "--version"], capture_output=True, text=True, timeout=10).stdout.strip()
+        return tuple(int(part) for part in out.lstrip("v").split(".")[:3])
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+
+
+def ensure_node_ready() -> bool:
+    """Node hub ke liye: Node >= NODE_MIN aur repo-local node_modules (ws). Global kuch install nahi karta."""
+    version = node_version()
+    if version is None:
+        say("FAIL", "Node.js was not found. How to fix: install Node 18+ (winget install OpenJS.NodeJS.LTS --scope user), "
+                    "open a new terminal, then run again.")
+        return False
+    if version < NODE_MIN:
+        say("FAIL", f"Node {'.'.join(map(str, version))} is older than {'.'.join(map(str, NODE_MIN))} - upgrade Node.")
+        return False
+    say("OK", f"Node {'.'.join(map(str, version))}")
+    if not (ROOT / "node_modules" / "ws" / "package.json").exists():
+        npm = shutil.which("npm")
+        if not npm:
+            say("FAIL", "npm not found; cannot install the 'ws' dependency. Reinstall Node.js with npm.")
+            return False
+        say("HEAL", "installing node dependencies (npm install, repo-local)")
+        rc = run_cmd([npm, "install", "--no-audit", "--no-fund"], quiet=True)
+        if rc != 0:
+            say("FAIL", f"npm install failed - details in {_log_path}")
+            return False
+    say("OK", "node dependencies present")
+    return True
 
 
 def heal() -> bool:
@@ -221,20 +263,22 @@ def heal() -> bool:
             return False
     else:
         say("OK", f"dependencies {why}")
+    if APP_KIND == "node" and not ensure_node_ready():
+        return False
     ensure_dirs()
     ensure_env_file()
     return True
 
 
-def preflight(verbose: bool = True) -> int:
+def preflight(verbose: bool = True, check_port: bool = True) -> int:
     if not (ROOT / PREFLIGHT).exists():
         say("WARN", f"{PREFLIGHT} not found - checks skipped")
         return 0
     cmd = [PY, str(ROOT / PREFLIGHT), "--min-python", ".".join(map(str, PY_MIN)), "--dirs", " ".join(DATA_DIRS)]
     if PROBE_IMPORTS:
         cmd += ["--imports", " ".join(PROBE_IMPORTS)]
-    if APP_KIND == "server":
-        cmd += ["--port", str(PORT)]
+    if check_port and APP_KIND in ("server", "node"):
+        cmd += ["--port", str(PORT)]  # tests ke liye port check nahi (tests apne ephemeral ports use karte hain)
     proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     for line in (proc.stdout + proc.stderr).splitlines():
         log(line)
@@ -294,14 +338,18 @@ def act_run(extra: list[str]) -> int:
     if preflight() != 0:
         return 1
     new_run_id()
-    if APP_KIND != "server":
+    if APP_KIND == "module":
         heading(f"Running {APP_MODULE}")
         return run_cmd([PY, "-m", APP_MODULE, *extra])
     while True:
         heading(f"Serving {APP_NAME} at {APP_URL}  (Ctrl+C to stop)")
         if OPEN_BROWSER and not AUTO:
             threading.Timer(2.5, lambda: webbrowser.open(APP_URL)).start()
-        rc = run_cmd([PY, *SERVER_ARGS, *extra])
+        if APP_KIND == "node":
+            # .env (HOST, PORT, SENSORLAB_TOKEN) server khud load karta hai
+            rc = run_cmd([shutil.which("node") or "node", NODE_ENTRY, *extra])
+        else:
+            rc = run_cmd([PY, *SERVER_ARGS, *extra])
         if rc == 0:
             return 0
         say("FAIL", f"server stopped with exit {rc} - is port {PORT} busy? try: ports")
@@ -316,18 +364,43 @@ def act_trace(extra: list[str]) -> int:
         say("FAIL", f"{TRACE_KIT} not found - copy trace_kit.py into the package (skill observability-tracing)")
         return 2
     new_run_id()
+    if APP_KIND == "node":
+        # Node hub apna step-level tracing (trace_id, spans, size-capped logs/trace/<id>.jsonl) khud karta hai;
+        # line-level tracing sirf Python entry points ke liye hai. Isliye yahan tracing on rakh kar hub chalate hain.
+        heading("Running the hub with step tracing (line-level tracing is Python-only)")
+        rc = run_cmd([shutil.which("node") or "node", NODE_ENTRY, *extra], env={"APP_TRACE": "1"})
+        act_report([])
+        return rc
     heading("Tracing every project line (slower)")
     target = SERVER_ARGS if APP_KIND == "server" else ["-m", APP_MODULE]
     return run_cmd([PY, str(ROOT / TRACE_KIT), "run", *target, *extra], env={"APP_TRACE_LINES": "1"})
 
 
+def run_node_tests() -> int:
+    """tests/*.test.js ko node --test se chalao (shell glob Windows par nahi chalta, isliye Python se expand)."""
+    files = sorted(str(p.relative_to(ROOT)) for p in (ROOT / "tests").glob("*.test.js"))
+    if not files:
+        say("WARN", "no node tests found in tests/*.test.js - that is not a pass")
+        return 5
+    heading("Node tests (node --test)")
+    return run_cmd([shutil.which("node") or "node", "--test", *files])
+
+
 def act_test(extra: list[str]) -> int:
-    if preflight() != 0:
+    rc = act_python_tests(extra)
+    if APP_KIND == "node":
+        node_rc = run_node_tests()
+        return rc or node_rc
+    return rc
+
+
+def act_python_tests(extra: list[str]) -> int:
+    if preflight(check_port=False) != 0:
         return 1
     new_run_id()
     if importlib.util.find_spec("pytest") is None:
         heading("Tests (unittest - pytest is not installed)")
-        return run_cmd([PY, "-m", "unittest", "discover", "-q"])
+        return run_cmd([PY, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-q"])
     if "--all" in extra:
         heading("Tests: offline + live (network and keys needed)")
         cmd = [PY, "-m", "pytest", "-q"]
@@ -427,7 +500,7 @@ def act_logs(_: list[str]) -> int:
 
 
 ACTIONS: list[tuple[str, str, str, object]] = [
-    ("run", "Run", "start the app with step tracing" if APP_KIND != "server" else f"serve at {APP_URL}", act_run),
+    ("run", "Run", f"serve at {APP_URL}" if APP_KIND in ("server", "node") else "start the app with step tracing", act_run),
     ("trace", "Trace", "run with line-level tracing, report after", act_trace),
     ("test", "Test", "offline test suite", act_test),
     ("testall", "Test all", "offline + live tests (network, keys)", lambda a: act_test(["--all", *a])),
@@ -437,6 +510,20 @@ ACTIONS: list[tuple[str, str, str, object]] = [
     ("ports", "Ports", f"who is using port {PORT}", act_ports),
     ("logs", "Logs", "recent launcher runs and the latest log", act_logs),
 ]
+
+
+def act_agent(extra: list[str]) -> int:
+    """Doosre PC par: us PC ka real CPU/RAM/battery hub ko publish karo (args: --hub host:port --token T)."""
+    if APP_KIND != "node" and not shutil.which("node"):
+        say("FAIL", "Node.js is required for the agent.")
+        return 127
+    new_run_id()
+    heading("Remote PC agent")
+    return run_cmd([shutil.which("node") or "node", "server/agent.js", *extra])
+
+
+if APP_KIND == "node":
+    ACTIONS.append(("agent", "Agent", "publish THIS PC's telemetry to a hub (--hub host:port --token T)", act_agent))
 for _name, _label, _desc, _argv in EXTRA_ACTIONS:
     ACTIONS.append((_name, _label, _desc, lambda a, argv=_argv: (new_run_id(), run_cmd([PY, *argv, *a]))[1]))
 
@@ -522,7 +609,7 @@ def menu() -> int:
     selected, last, rc = 0, "", 0
     ok, why = deps_state()
     status = (f"python {sys.version.split()[0]} {BOX['dot']} .venv ok {BOX['dot']} "
-              f"deps {'ok' if ok else why} {BOX['dot']} {APP_KIND} {APP_MODULE if APP_KIND != 'server' else APP_URL}")
+              f"deps {'ok' if ok else why} {BOX['dot']} {APP_KIND} {NODE_ENTRY if APP_KIND == 'node' else (APP_MODULE if APP_KIND != 'server' else APP_URL)}")
     interactive_keys = sys.stdin.isatty() or os.environ.get("LAUNCHER_KEYS") is not None
     while True:
         if not interactive_keys:

@@ -2,163 +2,113 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>SensorLab - Phone Sensor Streamer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SensorLab: phone sensor streamer</title>
+  <link rel="icon" href="/client/icon.svg" type="image/svg+xml">
+  <meta name="description" content="Stream this phone's orientation and acceleration to the SensorLab hub.">
+  <script src="/client/js/theme.js"></script>
+  <link rel="stylesheet" href="/client/tokens.css">
   <style>
-    :root {
-      --bg: #0d1117;
-      --card: #161b22;
-      --border: #30363d;
-      --accent: #58a6ff;
-      --text: #f0f6fc;
-      --dim: #8b949e;
-      --green: #3fb950;
-      --red: #f85149;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding: 1.5rem;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      gap: 1.2rem;
-    }
-    header {
-      text-align: center;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 1rem;
-    }
-    h1 { font-size: 1.4rem; color: var(--accent); }
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      padding: 0.35rem 0.8rem;
-      border-radius: 999px;
-      font-size: 0.85rem;
-      background: #21262d;
-      margin-top: 0.5rem;
-    }
-    .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--red);
-    }
-    .dot.connected { background: var(--green); }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.6rem;
-    }
-    .card-title {
-      font-size: 0.9rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--dim);
-    }
-    .readings {
-      font-family: monospace;
-      font-size: 1.1rem;
-      display: flex;
-      justify-content: space-around;
-      background: #090d13;
-      padding: 0.75rem;
-      border-radius: 8px;
-    }
-    .reading-col {
-      text-align: center;
-    }
-    .reading-col span {
-      display: block;
-      font-size: 0.75rem;
-      color: var(--dim);
-    }
-    button {
-      background: var(--accent);
-      color: #0d1117;
-      border: none;
-      padding: 0.9rem;
-      border-radius: 10px;
-      font-size: 1rem;
-      font-weight: 600;
-      cursor: pointer;
-      width: 100%;
-      transition: opacity 0.2s;
-    }
-    button:active { opacity: 0.8; }
-    button.stop {
-      background: var(--red);
-      color: white;
-    }
-    .rate-indicator {
-      font-size: 0.8rem;
-      color: var(--dim);
-      text-align: center;
-    }
+    /* Hallmark · checked: 2026-12-12 · genre: modern-minimal (inferred, app screen)
+     * floor: tokens from tokens.css, focus-visible, zoom allowed · built: the project · redesign: polish · shape: app screen */
+    html, body { overflow-x: clip; }
+    body { padding: var(--s4); min-height: 100vh; display: flex; flex-direction: column; gap: var(--s4); }
+    button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    header { border-bottom: 1px solid var(--line); padding-bottom: var(--s3); display: flex; flex-direction: column; gap: var(--s2); }
+    h1 { font-size: var(--fs-xl); font-weight: 650; text-wrap: balance; }
+    .status-pill { display: inline-flex; align-items: center; gap: var(--s2); align-self: flex-start; font-size: var(--fs-sm); color: var(--text); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--bad); flex: none; }
+    .dot.connected { background: var(--ok); }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); padding: var(--s4); display: flex; flex-direction: column; gap: var(--s2); color: var(--text); }
+    .card.hub { border-color: var(--accent); }
+    .card.warn { border-color: var(--warn); }
+    .card-title { font-size: var(--fs-sm); font-weight: 650; color: var(--text); text-wrap: balance; }
+    .readings { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--fs-lg); display: flex; justify-content: space-around; background: var(--surface-inset); padding: var(--s3); border-radius: var(--r-control); }
+    .reading-col { text-align: center; }
+    .reading-col span { display: block; font-size: var(--fs-xs); color: var(--text-dim); font-family: var(--font-ui); }
+    .reading-col span:first-child { font-family: var(--font-mono); font-size: var(--fs-lg); color: var(--text); }
+    button.primary { background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); min-height: 48px; padding: 0 var(--s4); border-radius: var(--r-control); font: inherit; font-weight: 650; cursor: pointer; width: 100%; transition: background-color var(--dur-micro); }
+    button.primary:active { filter: brightness(0.92); }
+    button.primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary.stop { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+    .rate-indicator { font-size: var(--fs-sm); color: var(--text-dim); text-align: center; }
+    .hub-echo { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-dim); line-height: 1.4; overflow-wrap: anywhere; }
+    .hub-echo .tag { color: var(--ok); font-weight: 650; }
+    .hub-echo .vals { color: var(--text); }
+    .hint { font-size: var(--fs-sm); color: var(--text); line-height: 1.45; }
+    .hint a { color: var(--accent); }
   </style>
 </head>
 <body>
   <header>
-    <h1>SensorLab Mobile</h1>
-    <div class="status-pill">
+    <h1>SensorLab on this phone</h1>
+    <div class="status-pill" role="status">
       <div id="statusDot" class="dot"></div>
       <span id="statusText">Disconnected</span>
     </div>
   </header>
 
   <div class="card">
-    <div class="card-title">Orientation (Gyroscope)</div>
+    <h2 class="card-title">Orientation</h2>
     <div class="readings">
       <div class="reading-col">
-        <span id="valAlpha">0.0</span>
+        <span id="valAlpha">no data</span>
         <span>Alpha (&alpha;)</span>
       </div>
       <div class="reading-col">
-        <span id="valBeta">0.0</span>
+        <span id="valBeta">no data</span>
         <span>Beta (&beta;)</span>
       </div>
       <div class="reading-col">
-        <span id="valGamma">0.0</span>
+        <span id="valGamma">no data</span>
         <span>Gamma (&gamma;)</span>
       </div>
     </div>
   </div>
 
   <div class="card">
-    <div class="card-title">Acceleration (Accelerometer)</div>
+    <h2 class="card-title">Acceleration</h2>
     <div class="readings">
       <div class="reading-col">
-        <span id="valX">0.00</span>
+        <span id="valX">no data</span>
         <span>X (m/s&sup2;)</span>
       </div>
       <div class="reading-col">
-        <span id="valY">0.00</span>
+        <span id="valY">no data</span>
         <span>Y (m/s&sup2;)</span>
       </div>
       <div class="reading-col">
-        <span id="valZ">0.00</span>
+        <span id="valZ">no data</span>
         <span>Z (m/s&sup2;)</span>
       </div>
     </div>
   </div>
 
-  <button id="toggleBtn">Start Motion Sensor</button>
-  <div id="rateText" class="rate-indicator">Sent: 0 frames</div>
+  <div class="card hub" id="hubFeedbackCard" style="display: none;">
+    <h2 class="card-title">Echo from the hub</h2>
+    <div id="hubFeedbackContent" class="hub-echo">
+      Waiting for hub data…
+    </div>
+  </div>
 
+  <div class="card warn" id="secureHintCard" style="display: none;">
+    <h2 class="card-title">HTTPS is needed for motion sensors</h2>
+    <div id="secureHintContent" class="hint"></div>
+  </div>
+
+  <button id="toggleBtn" class="primary">Start motion sensor</button>
+  <div id="rateText" class="rate-indicator" role="status">Sent 0 frames</div>
+
+  <!-- Distributed tracing kit (Prime Directive P9) -->
+  <script src="/client/trace-kit.js"></script>
+  <script src="/client/js/config.js"></script>
   <script>
     // Mobile sensor streaming client
     let ws = null;
     let isStreaming = false;
     let frameCount = 0;
     let lastSent = 0;
+    let motionEventsSeen = 0;
     const THROTTLE_MS = 40; // Max ~25 Hz streaming rate taaki network flood na ho
 
     const statusDot = document.getElementById('statusDot');
@@ -173,22 +123,57 @@
     const valY = document.getElementById('valY');
     const valZ = document.getElementById('valZ');
 
+    let retryDelayMs = 2000;
+    let everOpened = false;
+
     function connectWebSocket() {
-      // Current page ke host se WebSocket connect karo
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const wsUrl = `${protocol}//${window.location.host}`;
-      ws = new WebSocket(wsUrl);
+      // Hub ke same host par connect karo; pairing token SensorLabNet (URL ?token=) se aata hai
+      ws = new WebSocket(window.SensorLabNet.wsUrl());
 
       ws.onopen = () => {
+        everOpened = true;
+        retryDelayMs = 2000;
         statusDot.classList.add('connected');
-        statusText.textContent = 'Hub Connected';
+        statusText.textContent = `Connected to the hub as ${myPhoneSource}`;
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const payload = JSON.parse(event.data);
+          if (payload.type === 'telemetry' && payload.data) {
+            const data = payload.data;
+            const hubCard = document.getElementById('hubFeedbackCard');
+            const hubContent = document.getElementById('hubFeedbackContent');
+            if (hubCard && hubContent) {
+              hubCard.style.display = 'block';
+              // textContent / DOM nodes (innerHTML nahi): network se aaya text kabhi markup nahi banta
+              hubContent.textContent = '';
+              const tag = document.createElement('span');
+              tag.className = 'tag';
+              tag.textContent = String(data.source);
+              const values = document.createElement('span');
+              values.className = 'vals';
+              values.textContent = JSON.stringify(data.values);
+              hubContent.append(tag, ` ${data.sensor}`, document.createElement('br'), values);
+            }
+          } else if (payload.type === 'error') {
+            statusText.textContent = `Hub: ${payload.message}`;
+            console.warn('[Hub]', payload.message);
+          }
+        } catch (e) {
+          console.debug('[Phone] unparseable frame ignored:', e.message);
+        }
       };
 
       ws.onclose = () => {
         statusDot.classList.remove('connected');
-        statusText.textContent = 'Reconnecting...';
-        // Auto-reconnect retry karo
-        setTimeout(connectWebSocket, 2000);
+        if (!everOpened && !window.SensorLabNet.token && !window.SensorLabNet.isLoopbackPage) {
+          statusText.textContent = 'Pairing token missing: open the URL printed by the hub (.../phone?token=...)';
+        } else {
+          statusText.textContent = 'Reconnecting…';
+        }
+        setTimeout(connectWebSocket, retryDelayMs);
+        retryDelayMs = Math.min(15000, retryDelayMs * 1.5); // backoff
       };
 
       ws.onerror = (err) => {
@@ -196,20 +181,62 @@
       };
     }
 
+    // Motion sensors secure context (HTTPS ya localhost) maangte hain: iOS Safari pakka, Chrome Android bhi (UNVERIFIED device par).
+    // Plain-HTTP LAN page par hub se HTTPS port poochh kar seedha link dikhate hain.
+    async function maybeShowSecureHint() {
+      if (window.isSecureContext) return;
+      const card = document.getElementById('secureHintCard');
+      const content = document.getElementById('secureHintContent');
+      content.textContent = '';
+      try {
+        const res = await fetch('/api/info', window.SensorLabNet.withToken());
+        const info = res.ok ? await res.json() : null;
+        if (info && info.httpsPort) {
+          const link = document.createElement('a');
+          link.href = `https://${window.location.hostname}:${info.httpsPort}/phone${window.SensorLabNet.token ? '?token=' + encodeURIComponent(window.SensorLabNet.token) : ''}`;
+          link.textContent = 'Open the HTTPS version';
+          
+          content.append('This page is not a secure context, so the browser blocks motion sensors. ', link,
+            ' (accept the one-time self-signed certificate warning).');
+        } else {
+          content.textContent = 'This page is not a secure context, so the browser blocks motion sensors. On the laptop run: node scripts/make-dev-cert.js, restart the hub, then open the https:// URL it prints.';
+        }
+      } catch (err) {
+        content.textContent = 'This page is not a secure context, so the browser may block motion sensors. Use the https:// URL printed by the hub.';
+      }
+      card.style.display = 'block';
+    }
+
+    // Multi-phone support: URL param ?source=phone_2 se unique phone identify karo
+    function getPhoneSourceId() {
+      const params = new URLSearchParams(window.location.search);
+      const qSource = params.get('source');
+      if (qSource && /^phone([_\-:][a-zA-Z0-9_\-]{1,32})?$/.test(qSource)) {
+        return qSource;
+      }
+      return 'phone';
+    }
+    const myPhoneSource = getPhoneSourceId();
+
     // Protocol compliant frame bhejte hain
     function sendPayload(sensorName, valuesArray) {
       if (!ws || ws.readyState !== WebSocket.OPEN) return;
 
       const payload = {
-        source: 'phone',
+        source: myPhoneSource,
         sensor: sensorName,
         values: valuesArray,
         time: Math.floor(Date.now() / 1000)
       };
 
+      // Prime Directive P9: Trace ID stamp karo packet par
+      if (window.SensorLabTrace && window.SensorLabTrace.stampPacket) {
+        window.SensorLabTrace.stampPacket(payload);
+      }
+
       ws.send(JSON.stringify(payload));
       frameCount++;
-      rateText.textContent = `Sent: ${frameCount} frames`;
+      rateText.textContent = `Sent ${frameCount} frames`;
     }
 
     function handleOrientation(e) {
@@ -218,9 +245,12 @@
       if (now - lastSent < THROTTLE_MS) return;
       lastSent = now;
 
-      const alpha = +(e.alpha || 0).toFixed(1);
-      const beta = +(e.beta || 0).toFixed(1);
-      const gamma = +(e.gamma || 0).toFixed(1);
+      // Device sensor value null de (hardware nahi) toh frame skip: pehle null ko 0 bana ke bhej dete the
+      if (![e.alpha, e.beta, e.gamma].every(Number.isFinite)) return;
+      motionEventsSeen++;
+      const alpha = +e.alpha.toFixed(1);
+      const beta = +e.beta.toFixed(1);
+      const gamma = +e.gamma.toFixed(1);
 
       valAlpha.textContent = alpha;
       valBeta.textContent = beta;
@@ -234,9 +264,11 @@
       const acc = e.accelerationIncludingGravity || e.acceleration;
       if (!acc) return;
 
-      const x = +(acc.x || 0).toFixed(2);
-      const y = +(acc.y || 0).toFixed(2);
-      const z = +(acc.z || 0).toFixed(2);
+      if (![acc.x, acc.y, acc.z].every(Number.isFinite)) return;
+      motionEventsSeen++;
+      const x = +acc.x.toFixed(2);
+      const y = +acc.y.toFixed(2);
+      const z = +acc.z.toFixed(2);
 
       valX.textContent = x;
       valY.textContent = y;
@@ -263,15 +295,23 @@
       window.addEventListener('devicemotion', handleMotion);
 
       isStreaming = true;
-      toggleBtn.textContent = 'Stop Streaming';
+      motionEventsSeen = 0;
+      toggleBtn.textContent = 'Stop streaming';
       toggleBtn.classList.add('stop');
+
+      // 3s mein koi motion event na aaye toh honestly batao (sensor nahi hai, permission nahi mili, ya insecure context)
+      setTimeout(() => {
+        if (isStreaming && motionEventsSeen === 0) {
+          statusText.textContent = 'No motion data received: this device/browser has no motion sensor access';
+        }
+      }, 3000);
     }
 
     function stopSensors() {
       window.removeEventListener('deviceorientation', handleOrientation);
       window.removeEventListener('devicemotion', handleMotion);
       isStreaming = false;
-      toggleBtn.textContent = 'Start Motion Sensor';
+      toggleBtn.textContent = 'Start motion sensor';
       toggleBtn.classList.remove('stop');
     }
 
@@ -285,6 +325,7 @@
 
     // Page load hone par connect karo
     connectWebSocket();
+    maybeShowSecureHint();
   </script>
 </body>
 </html>

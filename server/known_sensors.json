@@ -1,0 +1,455 @@
+{
+ "version": 1,
+ "sensors": [
+  {
+   "id": "host.cpu_load",
+   "kind": "cpu_load",
+   "label": "CPU load",
+   "short": "CPU",
+   "unit": "%",
+   "category": "basic",
+   "privacy": "normal",
+   "defaultOn": true,
+   "reader": {
+    "type": "telemetry",
+    "key": "cpu.loadPercent"
+   },
+   "description": "How busy the processor is right now.",
+   "decimals": 0
+  },
+  {
+   "id": "host.memory",
+   "kind": "memory",
+   "label": "Memory use",
+   "short": "RAM",
+   "unit": "%",
+   "category": "basic",
+   "privacy": "normal",
+   "defaultOn": true,
+   "reader": {
+    "type": "telemetry",
+    "key": "ram.percentUsed"
+   },
+   "description": "Share of RAM in use.",
+   "decimals": 0
+  },
+  {
+   "id": "host.disk",
+   "kind": "disk",
+   "label": "Disk use",
+   "short": "Disk",
+   "unit": "%",
+   "category": "basic",
+   "privacy": "normal",
+   "defaultOn": false,
+   "reader": {
+    "type": "telemetry",
+    "key": "disk.percentUsed"
+   },
+   "description": "How full the system drive is.",
+   "decimals": 0
+  },
+  {
+   "id": "host.battery",
+   "kind": "battery",
+   "label": "Battery",
+   "short": "Battery",
+   "unit": "%",
+   "category": "basic",
+   "privacy": "normal",
+   "defaultOn": true,
+   "reader": {
+    "type": "telemetry",
+    "key": "battery.percent"
+   },
+   "description": "Charge level, with charging state.",
+   "decimals": 0
+  },
+  {
+   "id": "host.thermal",
+   "kind": "thermal",
+   "label": "Thermal zone temperature",
+   "short": "Thermal",
+   "unit": "C",
+   "category": "basic",
+   "privacy": "normal",
+   "defaultOn": true,
+   "reader": {
+    "type": "telemetry",
+    "key": "thermal.tempCelsius"
+   },
+   "description": "Temperature of the system thermal zone.",
+   "decimals": 1
+  },
+  {
+   "id": "host.network",
+   "kind": "network",
+   "label": "Network throughput",
+   "short": "Network",
+   "unit": "kB/s",
+   "category": "basic",
+   "privacy": "normal",
+   "defaultOn": false,
+   "reader": {
+    "type": "telemetry",
+    "key": "network.totalKBs"
+   },
+   "description": "Traffic on the busiest adapter.",
+   "decimals": 1
+  },
+  {
+   "id": "host.gpu_temp",
+   "kind": "thermal",
+   "label": "GPU temperature",
+   "short": "GPU temp",
+   "unit": "C",
+   "category": "basic",
+   "privacy": "normal",
+   "defaultOn": false,
+   "reader": {
+    "type": "nvidia",
+    "field": "temperature.gpu"
+   },
+   "description": "Graphics chip temperature (NVIDIA).",
+   "decimals": 0
+  },
+  {
+   "id": "host.gpu_util",
+   "kind": "gpu",
+   "label": "GPU utilisation",
+   "short": "GPU",
+   "unit": "%",
+   "category": "basic",
+   "privacy": "normal",
+   "defaultOn": false,
+   "reader": {
+    "type": "nvidia",
+    "field": "utilization.gpu"
+   },
+   "description": "How busy the graphics chip is (NVIDIA).",
+   "decimals": 0
+  },
+  {
+   "id": "host.gpu",
+   "kind": "gpu",
+   "label": "Graphics adapter",
+   "short": "GPU",
+   "unit": "",
+   "category": "basic",
+   "privacy": "normal",
+   "defaultOn": false,
+   "reader": {
+    "type": "telemetry",
+    "key": "gpu.name"
+   },
+   "description": "The graphics adapter this PC reports."
+  },
+  {
+   "id": "host.display",
+   "kind": "display",
+   "label": "Display",
+   "short": "Display",
+   "unit": "Hz",
+   "category": "basic",
+   "privacy": "normal",
+   "defaultOn": false,
+   "reader": {
+    "type": "telemetry",
+    "key": "display.refreshRateHz"
+   },
+   "description": "Screen refresh rate and resolution.",
+   "decimals": 0
+  },
+  {
+   "id": "host.brightness",
+   "kind": "display",
+   "label": "Display brightness",
+   "short": "Brightness",
+   "unit": "%",
+   "category": "basic",
+   "privacy": "normal",
+   "defaultOn": false,
+   "reader": {
+    "type": "wmi_brightness"
+   },
+   "description": "Screen brightness (needs a panel that reports it).",
+   "decimals": 0
+  },
+  {
+   "id": "host.wifi_signal",
+   "kind": "network",
+   "label": "Wi-Fi signal",
+   "short": "Wi-Fi",
+   "unit": "%",
+   "category": "basic",
+   "privacy": "normal",
+   "defaultOn": false,
+   "reader": {
+    "type": "wifi"
+   },
+   "description": "Signal strength of the connected Wi-Fi network.",
+   "decimals": 0
+  },
+  {
+   "id": "host.camera",
+   "kind": "camera",
+   "label": "Camera",
+   "short": "Camera",
+   "unit": "",
+   "category": "basic",
+   "privacy": "device",
+   "defaultOn": false,
+   "reader": {
+    "type": "device",
+    "device": "camera"
+   },
+   "description": "Detected only. A live picture needs the browser Webcam switch."
+  },
+  {
+   "id": "host.microphone",
+   "kind": "microphone",
+   "label": "Microphone",
+   "short": "Microphone",
+   "unit": "",
+   "category": "basic",
+   "privacy": "device",
+   "defaultOn": false,
+   "reader": {
+    "type": "device",
+    "device": "microphone"
+   },
+   "description": "Detected only. A live level needs the browser Microphone switch."
+  },
+  {
+   "id": "host.uptime",
+   "kind": "uptime",
+   "label": "Uptime",
+   "short": "Uptime",
+   "unit": "h",
+   "category": "basic",
+   "privacy": "normal",
+   "defaultOn": false,
+   "reader": {
+    "type": "uptime"
+   },
+   "description": "Hours since this PC started.",
+   "decimals": 1
+  },
+  {
+   "id": "host.cpu_freq",
+   "kind": "cpu_load",
+   "label": "CPU frequency",
+   "short": "CPU clock",
+   "unit": "MHz",
+   "category": "advanced",
+   "privacy": "normal",
+   "defaultOn": false,
+   "reader": {
+    "type": "counter",
+    "path": "\\Processor Information(_Total)\\Processor Frequency",
+    "scale": 1
+   },
+   "description": "Current processor clock speed.",
+   "decimals": 0
+  },
+  {
+   "id": "host.gpu_mem",
+   "kind": "gpu",
+   "label": "GPU memory used",
+   "short": "VRAM",
+   "unit": "MiB",
+   "category": "advanced",
+   "privacy": "normal",
+   "defaultOn": false,
+   "reader": {
+    "type": "nvidia",
+    "field": "memory.used"
+   },
+   "description": "Video memory in use (NVIDIA).",
+   "decimals": 0
+  },
+  {
+   "id": "host.gpu_power",
+   "kind": "gpu",
+   "label": "GPU power",
+   "short": "GPU power",
+   "unit": "W",
+   "category": "advanced",
+   "privacy": "normal",
+   "defaultOn": false,
+   "reader": {
+    "type": "nvidia",
+    "field": "power.draw"
+   },
+   "description": "Electrical power the graphics chip draws (NVIDIA).",
+   "decimals": 1
+  },
+  {
+   "id": "host.gpu_fan",
+   "kind": "gpu",
+   "label": "GPU fan",
+   "short": "GPU fan",
+   "unit": "%",
+   "category": "advanced",
+   "privacy": "normal",
+   "defaultOn": false,
+   "reader": {
+    "type": "nvidia",
+    "field": "fan.speed"
+   },
+   "description": "Graphics fan speed as a percent (NVIDIA, if reported).",
+   "decimals": 0
+  },
+  {
+   "id": "host.disk_queue",
+   "kind": "disk",
+   "label": "Disk queue",
+   "short": "Disk queue",
+   "unit": "",
+   "category": "advanced",
+   "privacy": "normal",
+   "defaultOn": false,
+   "reader": {
+    "type": "counter",
+    "path": "\\PhysicalDisk(_Total)\\Current Disk Queue Length",
+    "scale": 1
+   },
+   "description": "Requests waiting for the disks.",
+   "decimals": 1
+  },
+  {
+   "id": "host.disk_latency",
+   "kind": "disk",
+   "label": "Disk latency",
+   "short": "Disk wait",
+   "unit": "ms",
+   "category": "advanced",
+   "privacy": "normal",
+   "defaultOn": false,
+   "reader": {
+    "type": "counter",
+    "path": "\\PhysicalDisk(_Total)\\Avg. Disk sec/Transfer",
+    "scale": 1000
+   },
+   "description": "Average time a disk request takes.",
+   "decimals": 2
+  },
+  {
+   "id": "host.page_faults",
+   "kind": "memory",
+   "label": "Page faults",
+   "short": "Page faults",
+   "unit": "/s",
+   "category": "advanced",
+   "privacy": "normal",
+   "defaultOn": false,
+   "reader": {
+    "type": "counter",
+    "path": "\\Memory\\Page Faults/sec",
+    "scale": 1
+   },
+   "description": "How often memory pages must be loaded.",
+   "decimals": 0
+  },
+  {
+   "id": "host.process_count",
+   "kind": "cpu_load",
+   "label": "Processes",
+   "short": "Processes",
+   "unit": "",
+   "category": "advanced",
+   "privacy": "normal",
+   "defaultOn": false,
+   "reader": {
+    "type": "counter",
+    "path": "\\System\\Processes",
+    "scale": 1
+   },
+   "description": "Number of running processes (a count, never their names).",
+   "decimals": 0
+  },
+  {
+   "id": "host.thread_count",
+   "kind": "cpu_load",
+   "label": "Threads",
+   "short": "Threads",
+   "unit": "",
+   "category": "advanced",
+   "privacy": "normal",
+   "defaultOn": false,
+   "reader": {
+    "type": "counter",
+    "path": "\\System\\Threads",
+    "scale": 1
+   },
+   "description": "Number of running threads.",
+   "decimals": 0
+  },
+  {
+   "id": "host.context_switches",
+   "kind": "cpu_load",
+   "label": "Context switches",
+   "short": "Switches",
+   "unit": "/s",
+   "category": "creative",
+   "privacy": "normal",
+   "defaultOn": false,
+   "reader": {
+    "type": "counter",
+    "path": "\\System\\Context Switches/sec",
+    "scale": 1
+   },
+   "description": "How often the CPU swaps tasks: a heartbeat of the whole system.",
+   "decimals": 0
+  },
+  {
+   "id": "host.system_calls",
+   "kind": "cpu_load",
+   "label": "System calls",
+   "short": "Sys calls",
+   "unit": "/s",
+   "category": "creative",
+   "privacy": "normal",
+   "defaultOn": false,
+   "reader": {
+    "type": "counter",
+    "path": "\\System\\System Calls/sec",
+    "scale": 1
+   },
+   "description": "How often programs ask Windows for something.",
+   "decimals": 0
+  },
+  {
+   "id": "host.interrupts",
+   "kind": "cpu_load",
+   "label": "Interrupts",
+   "short": "Interrupts",
+   "unit": "/s",
+   "category": "creative",
+   "privacy": "normal",
+   "defaultOn": false,
+   "reader": {
+    "type": "counter",
+    "path": "\\Processor Information(_Total)\\Interrupts/sec",
+    "scale": 1
+   },
+   "description": "Hardware tapping the CPU on the shoulder.",
+   "decimals": 0
+  },
+  {
+   "id": "host.idle_time",
+   "kind": "cpu_load",
+   "label": "Idle time",
+   "short": "Idle",
+   "unit": "s",
+   "category": "advanced",
+   "privacy": "interaction",
+   "defaultOn": false,
+   "reader": {
+    "type": "idle"
+   },
+   "description": "Seconds since the last keyboard or mouse input. Only the time, never what you typed.",
+   "decimals": 0
+  }
+ ]
+}

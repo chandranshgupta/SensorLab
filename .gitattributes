@@ -3,3 +3,10 @@
 .githooks/* text eol=lf
 *.cmd text eol=crlf
 *.bat text eol=crlf
+
+# Baaki sab text files repo mein LF rakho taaki Windows (autocrlf) pe diff mein line-ending churn na aaye
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary

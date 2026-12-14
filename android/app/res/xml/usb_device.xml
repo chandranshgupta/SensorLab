@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Arduino UNO Q: USB 2341:0078 (decimal 9025:120) -->
+<resources>
+    <usb-device vendor-id="9025" product-id="120" />
+</resources>

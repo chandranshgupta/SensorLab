@@ -1,10 +1,15 @@
 """SensorLab Software Simulator (Stdlib only, zero-download).
 Synthetic sensor telemetry generator jo PROTOCOL.md ke format mein data emit karta hai.
-Drone 'rise and fall' aur tilt simulation pattern stream karta hai.
+Multiple selectable presets support karta hai:
+- drone_flight: Rise and fall with gentle aerodynamic bank and altitude oscillations
+- sine_wave: Smooth harmonic 3-axis sinusoidal oscillation
+- erratic_shake: Turbulent hand-held shake with high frequency jitter
+- free_fall: Periodic weightless zero-g drop followed by sharp impact rebound
 """
 
 from __future__ import annotations
 
+import argparse
 import base64
 import json
 import math
@@ -79,7 +84,7 @@ class RawWebSocketClient:
         # Text frame opcode 0x81 (FIN=1, Opcode=1)
         header = bytearray([0x81])
         if length <= 125:
-            header.append(0x80 | length)  # Mask bit set karo (0x80)
+            header.append(0x80 | length)
         elif length <= 65535:
             header.append(0x80 | 126)
             header.extend(length.to_bytes(2, "big"))
@@ -98,52 +103,126 @@ class RawWebSocketClient:
                 self.sock.sendall(b"\x88\x80\x00\x00\x00\x00")
                 self.sock.close()
             except OSError as close_err:
-                # Socket already closed ya reset hone par error surface karo
                 print(f"[Simulator] Socket close note: {close_err}", file=sys.stderr)
 
 
+# ==========================================
+# Waveform Preset Generators
+# ==========================================
+
 @traced
-def generate_drone_frame(t: float) -> tuple[dict, dict]:
-    """Drone flight telemetry generate karta hai:
-    - Pitch / Roll / Yaw orientation angles (degrees)
-    - X / Y / Z Accelerometer readings (m/s^2)
-    """
+def generate_drone_flight(t: float) -> tuple[dict, dict]:
+    """Drone take-off, hover, altitude oscillation aur gentle banking."""
     touch("computation", "drone_physics", "compute")
+    pitch = 12.0 * math.sin(t * 1.2)
+    roll = 8.0 * math.cos(t * 1.5)
+    yaw = (t * 15.0) % 360.0
 
-    # Waveform equations: drone take-off, hover aur gentle bank
-    pitch = 12.0 * math.sin(t * 1.2)                  # Pitch tilt in degrees
-    roll = 8.0 * math.cos(t * 1.5)                    # Roll bank in degrees
-    yaw = (t * 15.0) % 360.0                          # Continuous heading rotation
-
-    # Altitude oscillation (rise and fall)
-    az = 9.81 + 1.8 * math.sin(t * 0.8)               # Vertical acceleration
-    ax = 1.2 * math.sin(t * 1.2)                      # Lateral sway
-    ay = 0.9 * math.cos(t * 1.5)                      # Forward sway
+    az = 9.81 + 1.8 * math.sin(t * 0.8)
+    ax = 1.2 * math.sin(t * 1.2)
+    ay = 0.9 * math.cos(t * 1.5)
 
     now_sec = math.floor(time.time())
-
-    orientation_msg = {
-        "source": "sim",
-        "sensor": "orientation",
-        "values": [round(yaw, 1), round(pitch, 1), round(roll, 1)],
-        "time": now_sec,
-    }
-
-    accel_msg = {
-        "source": "sim",
-        "sensor": "accel",
-        "values": [round(ax, 2), round(ay, 2), round(az, 2)],
-        "time": now_sec,
-    }
-
-    return orientation_msg, accel_msg
+    return (
+        {"source": "sim", "sensor": "orientation", "values": [round(yaw, 1), round(pitch, 1), round(roll, 1)], "time": now_sec},
+        {"source": "sim", "sensor": "accel", "values": [round(ax, 2), round(ay, 2), round(az, 2)], "time": now_sec}
+    )
 
 
-def run_simulator(duration_seconds: float = 0.0, rate_hz: float = 20.0) -> None:
-    port = int(os.environ.get("PORT", "8080"))
+@traced
+def generate_sine_wave(t: float) -> tuple[dict, dict]:
+    """Smooth harmonic 3-axis sinusoidal oscillation."""
+    touch("computation", "sine_physics", "compute")
+    pitch = 24.0 * math.sin(t * 2.0)
+    roll = 24.0 * math.cos(t * 2.0)
+    yaw = 45.0 * math.sin(t * 0.8)
+
+    ax = 3.5 * math.sin(t * 2.0)
+    ay = 3.5 * math.cos(t * 2.0)
+    az = 9.81 + 2.5 * math.sin(t * 3.0)
+
+    now_sec = math.floor(time.time())
+    return (
+        {"source": "sim", "sensor": "orientation", "values": [round(yaw, 1), round(pitch, 1), round(roll, 1)], "time": now_sec},
+        {"source": "sim", "sensor": "accel", "values": [round(ax, 2), round(ay, 2), round(az, 2)], "time": now_sec}
+    )
+
+
+@traced
+def generate_erratic_shake(t: float) -> tuple[dict, dict]:
+    """Turbulent high-frequency hand jitter aur sudden jolts."""
+    touch("computation", "shake_physics", "compute")
+    jitter1 = 6.0 * math.sin(t * 9.3) + 4.0 * math.sin(t * 17.1)
+    jitter2 = 5.0 * math.cos(t * 11.2) + 3.0 * math.sin(t * 21.0)
+
+    pitch = 15.0 * math.sin(t * 3.0) + jitter1
+    roll = 12.0 * math.cos(t * 3.5) + jitter2
+    yaw = (t * 30.0 + 8.0 * math.sin(t * 8.0)) % 360.0
+
+    ax = 5.0 * math.sin(t * 8.0) + 2.0 * math.cos(t * 15.0)
+    ay = 4.5 * math.cos(t * 7.0) + 2.0 * math.sin(t * 18.0)
+    az = 9.81 + 6.0 * math.sin(t * 10.0)
+
+    now_sec = math.floor(time.time())
+    return (
+        {"source": "sim", "sensor": "orientation", "values": [round(yaw, 1), round(pitch, 1), round(roll, 1)], "time": now_sec},
+        {"source": "sim", "sensor": "accel", "values": [round(ax, 2), round(ay, 2), round(az, 2)], "time": now_sec}
+    )
+
+
+@traced
+def generate_free_fall(t: float) -> tuple[dict, dict]:
+    """Periodic 4-second drop cycle (zero-g free fall -> impact shock -> damping rest)."""
+    touch("computation", "freefall_physics", "compute")
+    cycle_t = t % 4.0
+    now_sec = math.floor(time.time())
+
+    if cycle_t < 1.4:
+        # Phase 1: Free fall weightlessness (~0 m/s^2)
+        az = 0.4 + 0.2 * math.sin(cycle_t * 10.0)
+        ax = 0.2 * math.sin(cycle_t * 6.0)
+        ay = 0.2 * math.cos(cycle_t * 6.0)
+        pitch = (cycle_t * 35.0) % 360.0
+        roll = (cycle_t * 20.0) % 360.0
+        yaw = (cycle_t * 15.0) % 360.0
+    elif cycle_t < 1.8:
+        # Phase 2: Hard impact shock
+        impact_factor = math.exp(-((cycle_t - 1.5) ** 2) / 0.015)
+        az = 9.81 + 32.0 * impact_factor
+        ax = -4.0 * impact_factor
+        ay = 5.0 * impact_factor
+        pitch = -12.0
+        roll = 18.0
+        yaw = 45.0
+    else:
+        # Phase 3: Damped settling back to static 1g
+        decay = math.exp(-(cycle_t - 1.8) * 2.5)
+        az = 9.81 + 3.0 * decay * math.sin((cycle_t - 1.8) * 14.0)
+        ax = 1.0 * decay * math.sin((cycle_t - 1.8) * 10.0)
+        ay = 1.0 * decay * math.cos((cycle_t - 1.8) * 10.0)
+        pitch = 0.0
+        roll = 0.0
+        yaw = 0.0
+
+    return (
+        {"source": "sim", "sensor": "orientation", "values": [round(yaw, 1), round(pitch, 1), round(roll, 1)], "time": now_sec},
+        {"source": "sim", "sensor": "accel", "values": [round(ax, 2), round(ay, 2), round(az, 2)], "time": now_sec}
+    )
+
+
+PRESET_GENERATORS = {
+    "drone_flight": generate_drone_flight,
+    "sine_wave": generate_sine_wave,
+    "erratic_shake": generate_erratic_shake,
+    "free_fall": generate_free_fall,
+}
+
+
+def run_simulator(preset: str = "drone_flight", duration_seconds: float = 0.0, rate_hz: float = 20.0, port: int = 8080) -> None:
+    generator_fn = PRESET_GENERATORS.get(preset, generate_drone_flight)
     client = RawWebSocketClient("127.0.0.1", port)
 
-    print(f"[Simulator] Local telemetry hub dhoond rahe hain port {port} pe...")
+    print(f"[Simulator] Local telemetry hub dhoond rahe hain port {port} pe (Preset: {preset})...")
     connected = False
     for _ in range(5):
         if client.connect():
@@ -160,33 +239,41 @@ def run_simulator(duration_seconds: float = 0.0, rate_hz: float = 20.0) -> None:
     t = 0.0
     frames_sent = 0
 
-    print(f"[Simulator] Streaming drone telemetry @ {rate_hz}Hz (Ctrl+C dabayein rokne ke liye)...")
+    print(f"[Simulator] Streaming '{preset}' @ {rate_hz}Hz (Ctrl+C dabayein rokne ke liye)...")
     try:
-        with new_trace("simulator: drone_stream"):
+        with new_trace(f"simulator: {preset}"):
             while True:
-                orient_frame, accel_frame = generate_drone_frame(t)
+                orient_frame, accel_frame = generator_fn(t)
 
                 client.send_json(orient_frame)
                 client.send_json(accel_frame)
                 frames_sent += 2
 
                 if frames_sent % 40 == 0:
-                    print(f"  [Sim Stream] Sent {frames_sent} frames | Pitch: {orient_frame['values'][1]}° | Roll: {orient_frame['values'][2]}° | Az: {accel_frame['values'][2]} m/s²")
+                    print(f"  [{preset}] Frames: {frames_sent} | Pitch: {orient_frame['values'][1]}° | Roll: {orient_frame['values'][2]}° | Az: {accel_frame['values'][2]} m/s²")
 
                 t += interval
                 time.sleep(interval)
 
                 if duration_seconds > 0 and (time.time() - start_time) >= duration_seconds:
-                    print(f"[Simulator] Duration {duration_seconds}s complete.")
+                    print(f"[Simulator] Preset '{preset}' run complete ({duration_seconds}s).")
                     break
     except KeyboardInterrupt:
-        print("\n[Simulator] Streaming stopped by user.")
+        print(f"\n[Simulator] '{preset}' streaming stopped by user.")
     finally:
         client.close()
 
 
-if __name__ == "__main__":
-    # Command line argument se optional duration pass kar sakte hain
-    dur = float(sys.argv[1]) if len(sys.argv) > 1 else 0.0
-    run_simulator(dur)
+def main():
+    parser = argparse.ArgumentParser(description="SensorLab Software Telemetry Simulator")
+    parser.add_argument("duration", nargs="?", type=float, default=0.0, help="Duration in seconds (0 = continuous)")
+    parser.add_argument("--preset", choices=list(PRESET_GENERATORS.keys()), default="drone_flight", help="Simulation waveform preset")
+    parser.add_argument("--rate", type=float, default=20.0, help="Streaming rate in Hz (default: 20)")
+    parser.add_argument("--port", type=int, default=8080, help="Telemetry hub WebSocket port (default: 8080)")
 
+    args = parser.parse_args()
+    run_simulator(preset=args.preset, duration_seconds=args.duration, rate_hz=args.rate, port=args.port)
+
+
+if __name__ == "__main__":
+    main()

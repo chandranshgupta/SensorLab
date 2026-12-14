@@ -1,0 +1,28 @@
+[package]
+name = "sensorlab-hub"
+version = "0.1.0"
+edition = "2021"
+description = "SensorLab shared hub: the whole backend, used by the desktop app and the Android app"
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+sensorlab-core = { path = "../core" }
+serde_json = "1"
+tungstenite = "0.28"
+include_dir = "0.7"
+url = "2"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
+
+[dev-dependencies]
+tungstenite = "0.28"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+  "Win32_Foundation", "Win32_Storage_FileSystem", "Win32_Devices_Communication", "Win32_System_SystemInformation",
+  "Win32_UI_Input_KeyboardAndMouse",
+] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+libc = "0.2"
