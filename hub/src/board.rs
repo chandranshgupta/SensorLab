@@ -76,6 +76,17 @@ pub fn probe_usb() -> Option<Value> {
     })
 }
 
+/// Board se padhi file bheji hui file jaisi hai ya nahi (khali, adhuri ya purani file = fail)
+#[cfg(not(target_os = "android"))]
+fn check_pushed(name: &str, sent: &str, on_board: Option<String>) -> Result<(), String> {
+    match on_board {
+        Some(got) if got.replace("\r\n", "\n").trim() == sent.trim() => Ok(()),
+        Some(got) if got.trim().is_empty() => Err(format!("{name} is empty on the board. Replug the board and install again.")),
+        Some(_) => Err(format!("{name} on the board does not match what was sent. Install again.")),
+        None => Err(format!("Could not read {name} back from the board (ADB dropped). Replug the board and install again.")),
+    }
+}
+
 /// Board par serial listener ek baar rakhta hai (scripts exe ke andar hain). PC par adb chahiye, sirf is ek kaam ke liye
 #[cfg(not(target_os = "android"))]
 pub fn install_listener(data_dir: &std::path::Path) -> Result<String, String> {
@@ -100,14 +111,22 @@ pub fn install_listener(data_dir: &std::path::Path) -> Result<String, String> {
     };
     quiet(&["-s", &serial, "shell", "mkdir", "-p", HOME]);
     std::fs::create_dir_all(data_dir).map_err(|e| e.to_string())?;
-    for (name, body) in FILES {
+    let files = FILES.map(|(name, body)| (name, body.replace("\r\n", "\n")));
+    for (name, body) in &files {
         let local = data_dir.join(name);
-        std::fs::write(&local, body.replace("\r\n", "\n")).map_err(|e| e.to_string())?;
+        std::fs::write(&local, body).map_err(|e| e.to_string())?;
         quiet(&["-s", &serial, "push", &local.display().to_string(), &format!("{HOME}/{name}")]);
+    }
+    // sync: warna turant replug / reboot par file 0 byte reh sakti hai
+    quiet(&["-s", &serial, "shell", "sync"]);
+    // push ke jawab par bharosa nahi: board par jo sach mein pada hai wahi padh kar milao
+    for (name, body) in &files {
+        check_pushed(name, body, run(&["-s", &serial, "shell", "cat", &format!("{HOME}/{name}")]).ok())?;
     }
     // alag call: pkill -f usi shell ko maar deta hai jiski command mein yeh naam ho
     quiet(&["-s", &serial, "shell", "pkill -f '[s]erial_bridge.sh'; pkill -f '[p]ython3 -u sl_bridge.py'; true"]);
     quiet(&["-s", &serial, "shell", &format!("(crontab -l 2>/dev/null | grep -v '{HOME}/serial_bridge.sh'; echo '@reboot /bin/sh {HOME}/serial_bridge.sh') | crontab -")]);
+    quiet(&["-s", &serial, "shell", "sync"]);
     quiet(&["-s", &serial, "shell", &format!("setsid /bin/sh {HOME}/serial_bridge.sh >/dev/null 2>&1 </dev/null &")]);
     let installed = run(&["-s", &serial, "shell", "crontab -l"]).is_ok_and(|c| c.contains("serial_bridge.sh"));
     if installed {
@@ -409,6 +428,16 @@ impl Board {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(not(target_os = "android"))]
+    #[test]
+    fn pushed_file_must_match() {
+        let sent = "a = 1\nb = 2\n";
+        assert!(check_pushed("x.py", sent, Some("a = 1\r\nb = 2".into())).is_ok());
+        assert!(check_pushed("x.py", sent, Some(String::new())).unwrap_err().contains("empty"));
+        assert!(check_pushed("x.py", sent, Some("a = 1".into())).unwrap_err().contains("does not match"));
+        assert!(check_pushed("x.py", sent, None).unwrap_err().contains("read x.py back"));
+    }
 
     #[test]
     fn classify_pnp_rows() {

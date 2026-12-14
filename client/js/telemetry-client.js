@@ -219,9 +219,14 @@ function renderConnectionHint(info) {
     if (!window.SensorLabNet.isLoopbackPage) phoneUrlHint.textContent = `Connected remotely as ${myClientSource}`;
     return;
   }
+  // LAN band ho toh phone ka link khulega hi nahi: token wala bekaar link mat dikhao
+  if (info.lanEnabled === false) {
+    phoneUrlHint.textContent = 'Phone over Wi-Fi is off. To turn it on, restart SensorLab with HOST set to 0.0.0.0.';
+    return;
+  }
   const first = info.urls[0];
   const label = document.createElement('span');
-  label.textContent = info.lanEnabled === false ? 'LAN off (HOST=127.0.0.1). ' : 'Phone UI: ';
+  label.textContent = 'Phone UI: ';
   phoneUrlHint.appendChild(label);
   const strong = document.createElement('strong');
   strong.style.color = 'var(--accent)';

@@ -29,7 +29,7 @@ async function main() {
   for (const f of FILES) await adb(['push', path.join(__dirname, '..', 'board', f), `${HOME}/${path.basename(f)}`]);
   // Windows line endings hon toh sh tootta hai
   await stop();
-  await adb(['shell', `sed -i 's/\\r$//' ${HOME}/serial_bridge.sh && (${without}; echo '${CRON}') | crontab -`]);
+  await adb(['shell', `sed -i 's/\\r$//' ${HOME}/serial_bridge.sh && (${without}; echo '${CRON}') | crontab - && sync`]); // sync: turant replug par file 0 byte na rahe
   await adb(['shell', `setsid /bin/sh ${HOME}/serial_bridge.sh >/dev/null 2>&1 </dev/null &`]);
   console.log(`Installed in ${HOME}; it starts with the board.`);
 }
