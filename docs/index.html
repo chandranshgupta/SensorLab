@@ -121,6 +121,8 @@ td:nth-child(2),th:nth-child(2){background:#f8dfa6;font-weight:600}
 .get ol{padding-left:1.3rem;max-width:66ch}.get li{margin-bottom:.4rem}
 .get .hand{margin-top:1.2rem;color:var(--gold)}
 footer{padding:2.5rem 0 4rem;border-top:2px dashed rgba(233,221,191,.3);margin-top:5rem;max-width:80ch;font-size:.92rem}
+.help-lead{max-width:60ch;font-size:1.1rem;margin:-.4rem 0 1.8rem}
+.help-cta{margin-top:2rem;font-size:1.4rem}
 .made{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1.6rem;margin-bottom:1.2rem}
 .made .hand{font-size:1.7rem}
 .made a{display:inline-flex;align-items:center;gap:.45rem;font:1.02rem var(--type)}
@@ -147,7 +149,7 @@ footer{padding:2.5rem 0 4rem;border-top:2px dashed rgba(233,221,191,.3);margin-t
 <nav aria-label="Sections">
   <div class="wrap">
     <a class="brand" href="#top">SensorLab</a>
-    <div class="links"><a href="#what">What it is</a><a href="#shots">Screenshots</a><a href="#vs">Compare</a><a href="#tested">What is tested</a><a href="https://github.com/chandranshgupta/SensorLab">Code</a></div>
+    <div class="links"><a href="#what">What it is</a><a href="#shots">Screenshots</a><a href="#vs">Compare</a><a href="#tested">What is tested</a><a href="#help">Help build it</a><a href="https://github.com/chandranshgupta/SensorLab">Code</a></div>
     <a class="tape" href="#get">Download</a>
   </div>
 </nav>
@@ -296,6 +298,17 @@ print(Sensors().read())</pre>
     </ol>
     <p class="hand">on a phone, switch on OTG. a powered USB-C hub helps if the board keeps restarting.</p>
     <p><a href="https://github.com/chandranshgupta/SensorLab/releases">Release notes and older builds</a></p>
+  </section>
+
+  <section id="help" aria-labelledby="help-h">
+    <h2 id="help-h">Help build it</h2>
+    <p class="help-lead">SensorLab is early. Your board, your sensors and your ideas are what make it useful for the next person who has no kit.</p>
+    <div class="cards">
+      <div class="card"><h3>Add a microcontroller</h3><p>Got an ESP32, a Pico, an Arduino Nano or another board? Teach SensorLab how it talks over USB and which sensors it can take.</p></div>
+      <div class="card"><h3>Add a feature</h3><p>A new sensor reader, a better 3D part, a clearer panel or a board script. Small fixes count too.</p></div>
+      <div class="card"><h3>No hardware? Still help</h3><p>Test on your own PC or phone, report what breaks, or improve these pages and the docs. Every report that says "this is what I saw" moves it forward.</p></div>
+    </div>
+    <p class="hand help-cta"><a href="https://github.com/chandranshgupta/SensorLab/issues">Open an issue or pick one to start with</a> · <a href="https://github.com/chandranshgupta/SensorLab">Read the code on GitHub</a></p>
   </section>
 
   <footer>

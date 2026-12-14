@@ -162,6 +162,16 @@ A sensor reading becomes `{ "source", "sensor", "values", "time" }`. The hub che
 sends it down the USB serial port, where a small script on the board's Linux side stores it for your
 programs. The same script reports the board's identity and what is on its I2C buses.
 
+## Contribute
+
+SensorLab is early, and the next person without a kit needs more boards and features. Ways to help:
+
+- **Add a microcontroller.** Show how it talks over USB and which sensors it can take. Start from `board/` and `hub/src/board.rs`.
+- **Add a feature.** A sensor reader, a 3D part, a panel or a board script. Small fixes count too.
+- **No hardware? Still help.** Test on your own PC or phone, report what breaks, or improve the docs.
+
+Open an [issue](https://github.com/chandranshgupta/SensorLab/issues) to discuss an idea or pick one to start with. Keep to the existing tests, and say what you tested.
+
 ## Licence
 
 Apache License 2.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE). Third-party parts keep their own licences.
