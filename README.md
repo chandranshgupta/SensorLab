@@ -13,7 +13,13 @@
 
 <p align="center">
   <a href="https://chandranshgupta.github.io/SensorLab/">Website</a> ·
-  <a href="https://github.com/chandranshgupta/SensorLab/releases">Download the pre-release</a>
+  <a href="https://github.com/chandranshgupta/SensorLab/releases">All releases</a>
+</p>
+
+<p align="center">
+  <b>Download the early preview (v0.1.0-pre):</b><br>
+  <a href="https://github.com/chandranshgupta/SensorLab/releases/download/v0.1.0-pre/SensorLab.exe">Windows: SensorLab.exe</a> ·
+  <a href="https://github.com/chandranshgupta/SensorLab/releases/download/v0.1.0-pre/SensorLab.apk">Android: SensorLab.apk</a>
 </p>
 
 | Highlight | What you get |
@@ -162,15 +168,22 @@ A sensor reading becomes `{ "source", "sensor", "values", "time" }`. The hub che
 sends it down the USB serial port, where a small script on the board's Linux side stores it for your
 programs. The same script reports the board's identity and what is on its I2C buses.
 
+## Boards
+
+- **Works today:** Arduino UNO Q.
+- **Wanted next:** ESP32, Raspberry Pi Pico, Arduino Nano, STM32 and other microcontrollers. None of these are supported yet.
+
+**Have one of these? Add it.** The step-by-step guide is in [CONTRIBUTING.md](CONTRIBUTING.md#adding-a-board). Start by opening an [issue](https://github.com/chandranshgupta/SensorLab/issues) that names your board.
+
 ## Contribute
 
 SensorLab is early, and the next person without a kit needs more boards and features. Ways to help:
 
-- **Add a microcontroller.** Show how it talks over USB and which sensors it can take. Start from `board/` and `hub/src/board.rs`.
-- **Add a feature.** A sensor reader, a 3D part, a panel or a board script. Small fixes count too.
-- **No hardware? Still help.** Test on your own PC or phone, report what breaks, or improve the docs.
+- **Add a board:** ESP32, Pico, Nano or your own. Guide: [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Add a feature:** a sensor reader, a 3D part, a panel or a board script. Small fixes count too.
+- **No hardware? Still help:** test on your own PC or phone, report what breaks, or improve the docs.
 
-Open an [issue](https://github.com/chandranshgupta/SensorLab/issues) to discuss an idea or pick one to start with. Keep to the existing tests, and say what you tested.
+Open an [issue](https://github.com/chandranshgupta/SensorLab/issues) to discuss an idea or pick one to start with.
 
 ## Licence
 
